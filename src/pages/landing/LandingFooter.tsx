@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/components/BrandLogo"
 import { Link } from "react-router-dom"
 import { I_49ace69, I_cdf9d4e } from "@/components/icons/gen"
 
@@ -14,16 +15,7 @@ export function LandingFooter({ onOpenApp }: { onOpenApp: () => void }) {
                   id="mobile-logo"
                   to="/"
                 >
-                  <img
-                    alt="GoFlexa logo"
-                    width="36"
-                    height="36"
-                    className="size-[26.35px] lg:size-9"
-                    src="/assets/goflexa-logo.svg"
-                  />
-                  <span className="text-sm font-bold lg:text-[1.23125rem]">
-                    GoFlexa
-                  </span>
+                  <BrandLogo className="h-8 lg:h-10" />
                 </Link>
                 <p className="text-lg">
                   GoFlexa is a global marketplace for digital products and

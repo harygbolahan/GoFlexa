@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/components/BrandLogo"
 import { Dialog } from "radix-ui"
 import { toast } from "react-toastify"
 import { I_18edf81, I_b9be46a, I_e414c2b } from "@/components/icons/gen"
@@ -42,15 +43,12 @@ export function ReceiptModal({ tx, onClose }: ReceiptModalProps) {
               <I_b9be46a className="size-5" />
             </Dialog.Close>
             <div
-              className="relative w-full overflow-hidden rounded-2xl bg-[#ff5b2e] bg-cover bg-center p-4"
+              className="relative w-full overflow-hidden rounded-2xl bg-[#FE6303] bg-cover bg-center p-4"
               style={{ backgroundImage: 'url("/assets/receipt-bg.png")' }}
             >
               <div className="relative flex w-full flex-col items-center gap-3.5">
-                <div className="flex items-center gap-1">
-                  <img src="/assets/logo-old.png" alt="GoFlexa" className="size-7" />
-                  <span className="text-2xl font-semibold whitespace-nowrap text-white">
-                    GoFlexa
-                  </span>
+                <div className="flex items-center rounded-full bg-white px-3 py-1.5">
+                  <BrandLogo variant="light" className="h-6" />
                 </div>
                 <div className="flex w-full flex-col items-center gap-5 rounded-2xl bg-white p-4">
                   <div className="flex w-full flex-col items-center gap-1">

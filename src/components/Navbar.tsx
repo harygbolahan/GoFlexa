@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/components/BrandLogo"
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { Menu, X, Smartphone, Sun, Moon } from "lucide-react"
@@ -24,17 +25,7 @@ export function Navbar({ onOpenMobileAppModal }: NavbarProps) {
       <section className="container relative mx-auto flex h-[56.94px] items-center justify-between rounded-[500px] bg-white px-3.5 shadow-[0_10px_42.1px_#76797b40] transition-colors duration-200 dark:border dark:border-[#222427] dark:bg-RangoonGreen dark:shadow-none lg:h-[84px] lg:px-6">
         {/* Brand Logo */}
         <Link className="flex items-center gap-0.5" id="mobile-logo" to="/">
-          <img
-            alt="GoFlexa logo"
-            loading="lazy"
-            width={36}
-            height={36}
-            className="size-[26.35px] lg:size-9"
-            src="/assets/goflexa-logo.svg"
-          />
-          <span className="font-clash text-sm font-bold tracking-tight text-RangoonGreen dark:text-white lg:text-[1.23125rem]">
-            GoFlexa
-          </span>
+          <BrandLogo className="h-8 lg:h-10" />
         </Link>
 
         {/* Desktop Nav Links */}

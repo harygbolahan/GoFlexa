@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/components/BrandLogo"
 import { Smartphone, Send } from "lucide-react"
 
 interface FooterProps {
@@ -13,14 +14,7 @@ export function Footer({ onOpenMobileAppModal }: FooterProps) {
           {/* Brand Info & Mission (Spans 2 columns on lg) */}
           <div className="space-y-6 lg:col-span-2">
             <a className="flex items-center gap-0.5" href="/">
-              <img
-                alt="GoFlexa logo"
-                className="size-7 lg:size-8"
-                src="/assets/goflexa-logo.svg"
-              />
-              <span className="font-clash text-lg font-bold text-RangoonGreen dark:text-white lg:text-xl">
-                GoFlexa
-              </span>
+              <BrandLogo className="h-8 lg:h-10" />
             </a>
 
             <p className="max-w-md text-sm leading-relaxed text-StormDust dark:text-gray-300">

@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/components/BrandLogo"
 import { Link } from "react-router-dom"
 import {
   I_38e1d1c,
@@ -26,16 +27,7 @@ export function bamRaw() {
                     className="flex items-center gap-1 md:gap-0.5"
                     to="/home"
                   >
-                    <img
-                      alt="pc"
-                      width="200"
-                      height="200"
-                      className="size-5 sm:size-7 md:size-7 xl:size-9"
-                      src="/assets/logo-old.png"
-                    />
-                    <span className="text-[20px] font-semibold whitespace-nowrap text-foreground md:text-[14px] lg:text-xl xl:text-2xl">
-                      GoFlexa
-                    </span>
+                    <BrandLogo className="h-6 sm:h-8 xl:h-10" />
                   </Link>
                 </div>
               </div>

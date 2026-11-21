@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/components/BrandLogo"
 import { Link } from "react-router-dom"
 import { useState } from "react"
 import { useTheme } from "@/components/theme-provider"
@@ -21,16 +22,7 @@ export function LandingHeader({
       <header className="fixed top-5 left-0 z-50 w-full px-4 md:top-10 lg:top-12.5 lg:px-6">
         <section className="bx-shadow-1 relative container mx-auto flex h-mobile-header-height items-center justify-between rounded-[500px] bg-white px-3.5 lg:h-header-height lg:px-6 dark:border dark:border-Dark dark:bg-RangoonGreen dark:shadow-none">
           <Link className="flex items-center gap-0.5" id="mobile-logo" to="/">
-            <img
-              alt="GoFlexa logo"
-              width="36"
-              height="36"
-              className="size-[26.35px] lg:size-9"
-              src="/assets/goflexa-logo.svg"
-            />
-            <span className="text-sm font-bold lg:text-[1.23125rem]">
-              GoFlexa
-            </span>
+            <BrandLogo className="h-8 lg:h-10" />
           </Link>
           <nav className="hidden items-center gap-7.5 text-lg font-medium lg:flex">
             <Link className={active === "home" ? ACTIVE : ""} to="/">

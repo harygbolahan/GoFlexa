@@ -93,7 +93,7 @@ export function WalletPage() {
             className="relative flex w-full shrink-0 items-start justify-between overflow-hidden rounded-[17px] p-4 md:px-[27px] md:py-[23px]"
             style={{
               backgroundImage:
-                "linear-gradient(51.92deg, rgb(255, 90, 53) 50.625%, rgb(221, 131, 123) 136.22%)",
+                "linear-gradient(51.92deg, rgb(254, 99, 3) 50.625%, rgb(255, 178, 136) 136.22%)",
             }}
           >
             <div className="flex min-w-0 flex-1 flex-col items-start gap-4">

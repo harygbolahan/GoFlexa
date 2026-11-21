@@ -45,16 +45,17 @@
   }
 
   /* Legacy landing-page palette */
-  --color-RangoonGreen: #1b1818;
-  --color-DarkJungleGreen: #212127;
-  --color-Dark: #222427;
-  --color-Oil: #201e1e;
-  --color-Zeus: #252121;
-  --color-Thunder: #313033;
-  --color-PortlandOrange: #ff5a35;
-  --color-PeachSchnapps: #ffded7;
-  --color-PeachyPink: #ff9c86;
-  --color-Linen: #ffeeeb;
+  /* Brand palette (matched to Seba): orange #FE6303, peach #FFB288, charcoal #414042 scale */
+  --color-RangoonGreen: #1a1a1b; /* charcoal-800 */
+  --color-DarkJungleGreen: #262527; /* charcoal-700 */
+  --color-Dark: #262527; /* charcoal-700 */
+  --color-Oil: #1a1a1b; /* charcoal-800 */
+  --color-Zeus: #262527; /* charcoal-700 */
+  --color-Thunder: #333234; /* charcoal-600 */
+  --color-PortlandOrange: #fe6303; /* brand */
+  --color-PeachSchnapps: #ffe3d2; /* brand-100 */
+  --color-PeachyPink: #ffb288; /* peach */
+  --color-Linen: #fff3eb; /* brand-50 */
   --color-Porcelain: #f2f2f2;
   --color-DesertStorm: #f7f7f7;
   --color-WhiteSmoke: #f6f5f7;
@@ -199,27 +200,27 @@
 /* Dashboard / auth tokens (see the .app-v3 scope below) */
 .app-v3 {
   --background: 0 0% 100%;
-  --foreground: 0 6% 10%;
+  --foreground: 240 5% 8%;
   --card: 0 0% 97%;
-  --card-foreground: 0 6% 10%;
+  --card-foreground: 240 5% 8%;
   --popover: 0 0% 100%;
-  --popover-foreground: 0 6% 10%;
-  --primary: 11 100% 60%;
+  --popover-foreground: 240 5% 8%;
+  --primary: 23 99% 50%; /* #FE6303 */
   --primary-foreground: 0 0% 100%;
   --secondary: 0 11% 98%;
   --secondary-foreground: 218 24% 27%;
   --muted: 0 0% 94%;
   --muted-foreground: 221 13% 46%;
   --muted-hover: 0 0% 89%;
-  --accent: 13 100% 98%;
-  --accent-foreground: 11 100% 60%;
+  --accent: 24 100% 96%; /* #fff3eb */
+  --accent-foreground: 23 99% 50%;
   --destructive: 0 79% 49%;
   --destructive-foreground: 0 0% 100%;
   --border: 216 6% 83%;
   --border-light: 216 24% 96%;
   --card-border: 200 12% 90%;
   --input: 216 6% 83%;
-  --ring: 11 100% 60%;
+  --ring: 23 99% 50%;
   --success: 152 82% 39%;
   --success-foreground: 0 0% 100%;
   --success-surface: 111 37% 96%;
@@ -230,9 +231,9 @@
   --info: 218 80% 46%;
   --info-foreground: 0 0% 100%;
   --info-surface: 205 87% 94%;
-  --sidebar: 0 3% 24%;
-  --brown: 22 92% 37%;
-  --khoyri: 11 93% 18%;
+  --sidebar: 270 2% 26%; /* charcoal #414042 */
+  --brown: 23 98% 37%; /* brand-700 */
+  --khoyri: 23 98% 20%; /* brand-900 */
   --biskutColor: 40 92% 34%;
   --zinc: 218 15% 65%;
   --yellowShadow: 45 100% 96%;
@@ -240,7 +241,7 @@
   --yellowyellow: 40 100% 79%;
   --balanceLabel: 216 45% 98%;
   --dangerBright: 0 100% 60%;
-  --darkBg: 12 7% 14%;
+  --darkBg: 270 3% 15%; /* charcoal-700 */
   --whiteGrey: 0 9% 93%;
   --font-satoshi: "satoshi-app", "Arial", sans-serif;
   --font-clash: "clash-app", "Arial", sans-serif;
@@ -254,22 +255,22 @@
   --card-foreground: 0 0% 93%;
   --popover: 0 0% 10%;
   --popover-foreground: 0 0% 93%;
-  --primary: 11 100% 60%;
+  --primary: 23 99% 50%; /* #FE6303 */
   --primary-foreground: 0 0% 100%;
   --secondary: 0 0% 6%;
   --secondary-foreground: 213 27% 84%;
   --muted: 0 0% 27%;
   --muted-foreground: 215 20% 65%;
   --muted-hover: 0 0% 34%;
-  --accent: 18 45% 11%;
-  --accent-foreground: 11 100% 60%;
+  --accent: 24 45% 11%;
+  --accent-foreground: 23 99% 50%;
   --destructive: 0 72% 51%;
   --destructive-foreground: 0 0% 100%;
   --border: 0 0% 27%;
   --border-light: 0 0% 16%;
   --card-border: 0 0% 16%;
   --input: 0 0% 27%;
-  --ring: 11 100% 60%;
+  --ring: 23 99% 50%;
   --success: 142 71% 45%;
   --success-foreground: 0 0% 100%;
   --success-surface: 134 32% 15%;
@@ -281,8 +282,8 @@
   --info-foreground: 0 0% 100%;
   --info-surface: 212 69% 16%;
   --sidebar: 0 0% 93%;
-  --brown: 18 80% 31%;
-  --khoyri: 8 94% 12%;
+  --brown: 23 98% 29%; /* brand-800 */
+  --khoyri: 23 97% 11%; /* brand-950 */
   --biskutColor: 44 98% 21%;
   --zinc: 240 5% 34%;
   --yellowShadow: 215 28% 17%;
@@ -572,6 +573,19 @@
   background: hsl(var(--primary));
 }
 
+/* Ant Design popovers (profile menu, cart, notifications): follow the app theme instead of antd's default white */
+.app-v3 .ant-popover {
+  --antd-arrow-background-color: hsl(var(--popover));
+}
+.app-v3 .ant-popover .ant-popover-inner {
+  background: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
+  border: 1px solid hsl(var(--border-light));
+}
+.app-v3 .ant-popover .ant-popover-inner-content {
+  color: hsl(var(--popover-foreground));
+}
+
 /* Add Funds / receipt modals */
 .remove-modal-padding .ant-modal-content {
   padding-left: 0 !important;
@@ -592,10 +606,10 @@
   height: var(--header-height);
 }
 .linear-gradient-1 {
-  background: linear-gradient(98.33deg, #ff5a35 0.27%, #993620 153.1%);
+  background: linear-gradient(98.33deg, #fe6303 0.27%, #933902 153.1%);
 }
 .linear-gradient-2 {
-  background: linear-gradient(90deg, #ff5a35 0%, #ff9c86 100%);
+  background: linear-gradient(90deg, #fe6303 0%, #ffb288 100%);
 }
 .rounded-3xls {
   border-radius: calc(var(--radius) * 2.4);

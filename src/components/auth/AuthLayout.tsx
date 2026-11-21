@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/components/BrandLogo"
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { Swiper, SwiperSlide } from "swiper/react"
@@ -43,14 +44,7 @@ export function AuthLogo({ className = "pt-2" }: { className?: string }) {
     <div className={`flex items-center justify-center ${className}`}>
       <div>
         <Link to="/home" className="flex items-center gap-1 md:gap-0.5">
-          <img
-            alt="pc"
-            className="size-5 sm:size-7 md:size-7 xl:size-9"
-            src="/assets/logo-old.png"
-          />
-          <span className="whitespace-nowrap text-[20px] font-semibold text-foreground md:text-[14px] lg:text-xl xl:text-2xl">
-            GoFlexa
-          </span>
+          <BrandLogo className="h-6 sm:h-8 xl:h-10" />
         </Link>
       </div>
     </div>

@@ -94,7 +94,7 @@
   .subHeadline{font-size:1.25rem;line-height:1.75rem;font-weight:700}
   @media (min-width:1024px){.subHeadline{font-size:1.5rem;line-height:2rem}}
   @media (min-width:1536px){.subHeadline{font-size:1.875rem;line-height:2.25rem}}
-  .bgGradient{background:linear-gradient(96.97deg,rgba(255,90,53,.4) 7.03%,rgba(255,170,0,.53) 95.35%)}
+  .bgGradient{background:linear-gradient(96.97deg,rgba(254,99,3,.4) 7.03%,rgba(255,170,0,.53) 95.35%)}
   .dropShadow{box-shadow:1px 2px 20px 0 #00000026}
 
   /* Page wrapper + header container (Tailwind v3 container semantics, custom screens) */
