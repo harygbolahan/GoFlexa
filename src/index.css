@@ -1,0 +1,602 @@
+/* Layer order: antd sits above preflight but below Tailwind components/utilities. */
+@layer theme, base, antd, components, utilities;
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./styles/components.css";
+
+/* Marketing site: the original static font files */
+@font-face { font-family: "satoshi"; src: url("/assets/Satoshi_Regular-s.p.60f3af6d.otf") format("opentype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "satoshi"; src: url("/assets/Satoshi_Medium-s.p.a85133ad.otf") format("opentype"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "satoshi"; src: url("/assets/Satoshi_Bold-s.p.7cb24862.otf") format("opentype"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "clashDisplay"; src: url("/assets/ClashDisplay_Extralight-s.p.be6130f5.woff2") format("woff2"); font-weight: 200; font-style: normal; font-display: swap; }
+@font-face { font-family: "clashDisplay"; src: url("/assets/ClashDisplay_Light-s.p.efc00555.woff2") format("woff2"); font-weight: 300; font-style: normal; font-display: swap; }
+@font-face { font-family: "clashDisplay"; src: url("/assets/ClashDisplay_Regular-s.p.069c1761.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "clashDisplay"; src: url("/assets/ClashDisplay_Medium-s.p.289e10be.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "clashDisplay"; src: url("/assets/ClashDisplay_Semibold-s.p.e2760f69.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "clashDisplay"; src: url("/assets/ClashDisplay_Bold-s.p.a32a1f7e.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+
+/* Dashboard / auth: the variable fonts that app ships */
+@font-face { font-family: "satoshi-app"; src: url("/fonts/satoshi.woff2") format("woff2"); font-weight: 300 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "clash-app"; src: url("/fonts/clash.woff2") format("woff2"); font-weight: 200 700; font-style: normal; font-display: swap; }
+
+/* Dark mode is driven by <html data-theme="dark"> (also honours legacy .dark) */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, .dark, .dark *));
+
+@theme {
+  --font-satoshi: "satoshi", "Arial", sans-serif;
+  --font-clash: "clashDisplay", "Arial", sans-serif;
+  --font-sans: "satoshi", "Arial", sans-serif;
+  --font-heading: "clashDisplay", "Arial", sans-serif;
+  --animate-hero-fade-down: 0.7s ease-out both heroFadeDown;
+  --animate-hero-fade-up: 0.7s ease-out both heroFadeUp;
+  --animate-hero-zoom-in: 0.6s ease-out both heroZoomIn;
+  --animate-hero-fade-right: 0.6s ease-out both heroFadeRight;
+  --animate-hero-word: hero-word 2.2s ease-in-out both;
+
+  @keyframes heroFadeDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes heroFadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes heroZoomIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+  @keyframes heroFadeRight { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes hero-word {
+    0% { opacity: 0; transform: translateY(14px); }
+    30% { opacity: 1; transform: translateY(0); }
+    78% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-10px); }
+  }
+
+  /* Legacy landing-page palette */
+  --color-RangoonGreen: #1b1818;
+  --color-DarkJungleGreen: #212127;
+  --color-Dark: #222427;
+  --color-Oil: #201e1e;
+  --color-Zeus: #252121;
+  --color-Thunder: #313033;
+  --color-PortlandOrange: #ff5a35;
+  --color-PeachSchnapps: #ffded7;
+  --color-PeachyPink: #ff9c86;
+  --color-Linen: #ffeeeb;
+  --color-Porcelain: #f2f2f2;
+  --color-DesertStorm: #f7f7f7;
+  --color-WhiteSmoke: #f6f5f7;
+  --color-CatskillWhite: #f4f4f4;
+  --color-StormDust: #606469;
+  --color-MistBlue: #64707c;
+  --color-RiverBed: #414a53;
+  --color-SpunPearl: #aaadbd;
+  --color-Iron: #d2d7e0;
+  --color-Nebula: #d0dae2;
+  --color-GreyGoose: #d3cecd;
+  --color-SoftPeach: #ededf0;
+
+  /* App design tokens (HSL channels live in :root / [data-theme=dark]) */
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-hover: hsl(var(--muted-hover));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-destructive-surface: hsl(var(--destructive-surface));
+  --color-border: hsl(var(--border));
+  --color-border-light: hsl(var(--border-light));
+  --color-card-border: hsl(var(--card-border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-success: hsl(var(--success));
+  --color-success-foreground: hsl(var(--success-foreground));
+  --color-success-surface: hsl(var(--success-surface));
+  --color-warning: hsl(var(--warning));
+  --color-warning-foreground: hsl(var(--warning-foreground));
+  --color-warning-surface: hsl(var(--warning-surface));
+  --color-info: hsl(var(--info));
+  --color-info-foreground: hsl(var(--info-foreground));
+  --color-info-surface: hsl(var(--info-surface));
+  --color-sidebar: hsl(var(--sidebar));
+  --color-brown: hsl(var(--brown));
+  --color-khoyri: hsl(var(--khoyri));
+  --color-biskutColor: hsl(var(--biskutColor));
+  --color-zinc: hsl(var(--zinc));
+  --color-yellowShadow: hsl(var(--yellowShadow));
+  --color-yellowMore: hsl(var(--yellowMore));
+  --color-yellowyellow: hsl(var(--yellowyellow));
+  --color-balanceLabel: hsl(var(--balanceLabel));
+  --color-dangerBright: hsl(var(--dangerBright));
+  --color-darkBg: hsl(var(--darkBg));
+  --color-gray20: hsl(var(--gray20));
+  --color-whiteGrey: hsl(var(--whiteGrey));
+
+  --color-borderLight: hsl(var(--border-light));
+  --animate-slide-in-left: slide-in-left 0.3s ease-out;
+  --animate-slide-out-left: slide-out-left 0.3s ease-in;
+  --animate-slide-in-right: slide-in-right 0.3s ease-out;
+  --animate-slide-out-right: slide-out-right 0.3s ease-in;
+  --animate-slide-up: slide-up 0.3s ease-out;
+  --animate-content-show: content-show 0.2s ease-out;
+  --animate-content-hide: content-hide 0.2s ease-in;
+  --animate-overlay-show: overlay-show 0.2s ease-out;
+  --animate-overlay-hide: overlay-hide 0.2s ease-in;
+  --animate-floaty: floaty 2s ease-in-out infinite alternate;
+
+  @keyframes slide-in-left { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+  @keyframes slide-out-left { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+  @keyframes slide-in-right { from { transform: translateX(100%); } to { transform: translateX(0); } }
+  @keyframes slide-out-right { from { transform: translateX(0); } to { transform: translateX(100%); } }
+  @keyframes slide-up { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  @keyframes content-show {
+    from { opacity: 0; transform: translate(-50%, -48%) scale(0.96); }
+    to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  }
+  @keyframes content-hide {
+    from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    to { opacity: 0; transform: translate(-50%, -48%) scale(0.96); }
+  }
+  @keyframes overlay-show { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes overlay-hide { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes floaty { from { transform: translateY(0); } to { transform: translateY(15px); } }
+}
+
+
+:root {
+  /* Marketing-site (shadcn neutral) tokens as HSL channels; the app overrides them under .app-v3 */
+  --background: 0 0% 100%;
+  --foreground: 0 0% 4%;
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 4%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 4%;
+  --primary: 0 0% 9%;
+  --primary-foreground: 0 0% 98%;
+  --secondary: 0 0% 96%;
+  --secondary-foreground: 0 0% 9%;
+  --muted: 0 0% 96%;
+  --muted-foreground: 0 0% 45%;
+  --accent: 0 0% 96%;
+  --accent-foreground: 0 0% 9%;
+  --destructive: 359 74% 50%;
+  --border: 0 0% 90%;
+  --input: 0 0% 90%;
+  --ring: 0 0% 63%;
+  --radius: 0.625rem;
+  --mobile-header-height: 56.94px;
+  --header-height: 84px;
+  --text-color: hsl(38, 8%, 8%);
+  --normal-font-size: 0.938rem;
+}
+@media screen and (min-width: 1024px) {
+  :root {
+    --normal-font-size: 1rem;
+  }
+}
+.dark {
+  --background: 0 0% 4%;
+  --foreground: 0 0% 98%;
+  --card: 0 0% 9%;
+  --card-foreground: 0 0% 98%;
+  --popover: 0 0% 9%;
+  --popover-foreground: 0 0% 98%;
+  --primary: 0 0% 92%;
+  --primary-foreground: 0 0% 9%;
+  --secondary: 0 0% 15%;
+  --secondary-foreground: 0 0% 98%;
+  --muted: 0 0% 15%;
+  --muted-foreground: 0 0% 64%;
+  --accent: 0 0% 15%;
+  --accent-foreground: 0 0% 98%;
+  --border: 0 0% 100% / 10%;
+  --input: 0 0% 100% / 15%;
+}
+
+/* Dashboard / auth tokens (see the .app-v3 scope below) */
+.app-v3 {
+  --background: 0 0% 100%;
+  --foreground: 0 6% 10%;
+  --card: 0 0% 97%;
+  --card-foreground: 0 6% 10%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 6% 10%;
+  --primary: 11 100% 60%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 0 11% 98%;
+  --secondary-foreground: 218 24% 27%;
+  --muted: 0 0% 94%;
+  --muted-foreground: 221 13% 46%;
+  --muted-hover: 0 0% 89%;
+  --accent: 13 100% 98%;
+  --accent-foreground: 11 100% 60%;
+  --destructive: 0 79% 49%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 216 6% 83%;
+  --border-light: 216 24% 96%;
+  --card-border: 200 12% 90%;
+  --input: 216 6% 83%;
+  --ring: 11 100% 60%;
+  --success: 152 82% 39%;
+  --success-foreground: 0 0% 100%;
+  --success-surface: 111 37% 96%;
+  --warning: 34 94% 50%;
+  --warning-foreground: 0 0% 100%;
+  --warning-surface: 35 100% 95%;
+  --destructive-surface: 8 60% 95%;
+  --info: 218 80% 46%;
+  --info-foreground: 0 0% 100%;
+  --info-surface: 205 87% 94%;
+  --sidebar: 0 3% 24%;
+  --brown: 22 92% 37%;
+  --khoyri: 11 93% 18%;
+  --biskutColor: 40 92% 34%;
+  --zinc: 218 15% 65%;
+  --yellowShadow: 45 100% 96%;
+  --yellowMore: 45 100% 96%;
+  --yellowyellow: 40 100% 79%;
+  --balanceLabel: 216 45% 98%;
+  --dangerBright: 0 100% 60%;
+  --darkBg: 12 7% 14%;
+  --whiteGrey: 0 9% 93%;
+  --font-satoshi: "satoshi-app", "Arial", sans-serif;
+  --font-clash: "clash-app", "Arial", sans-serif;
+  --font-sans: "satoshi-app", "Arial", sans-serif;
+  --font-heading: "clash-app", "Arial", sans-serif;
+}
+.app-v3[data-theme="dark"] {
+  --background: 0 0% 0%;
+  --foreground: 0 0% 93%;
+  --card: 0 0% 10%;
+  --card-foreground: 0 0% 93%;
+  --popover: 0 0% 10%;
+  --popover-foreground: 0 0% 93%;
+  --primary: 11 100% 60%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 0 0% 6%;
+  --secondary-foreground: 213 27% 84%;
+  --muted: 0 0% 27%;
+  --muted-foreground: 215 20% 65%;
+  --muted-hover: 0 0% 34%;
+  --accent: 18 45% 11%;
+  --accent-foreground: 11 100% 60%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 0 0% 27%;
+  --border-light: 0 0% 16%;
+  --card-border: 0 0% 16%;
+  --input: 0 0% 27%;
+  --ring: 11 100% 60%;
+  --success: 142 71% 45%;
+  --success-foreground: 0 0% 100%;
+  --success-surface: 134 32% 15%;
+  --warning: 34 94% 50%;
+  --warning-foreground: 0 0% 100%;
+  --warning-surface: 42 84% 12%;
+  --destructive-surface: 0 47% 15%;
+  --info: 218 80% 46%;
+  --info-foreground: 0 0% 100%;
+  --info-surface: 212 69% 16%;
+  --sidebar: 0 0% 93%;
+  --brown: 18 80% 31%;
+  --khoyri: 8 94% 12%;
+  --biskutColor: 44 98% 21%;
+  --zinc: 240 5% 34%;
+  --yellowShadow: 215 28% 17%;
+  --yellowMore: 36 100% 90%;
+  --yellowyellow: 40 94% 6%;
+  --balanceLabel: 216 45% 98%;
+  --dangerBright: 0 94% 82%;
+  --darkBg: 0 70% 47%;
+  --whiteGrey: 0 0% 27%;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+  ul {
+    list-style: none;
+  }
+  a {
+    text-decoration: none;
+  }
+  /* Marketing site body: 14px with a unitless 20/14 line-height */
+  html:not(.app-v3) body {
+    font-size: 0.875rem;
+    line-height: 1.428571;
+  }
+  /* Mirrors the next/font wrapper element on the original site */
+  #root {
+    font-family: var(--font-satoshi);
+    font-style: normal;
+  }
+}
+
+/*
+ * The dashboard / auth screens were built on Tailwind v3, the marketing site on v4.
+ * Everything that differs between the two is scoped to <html class="app-v3">, which
+ * <V3Scope> toggles while those routes are mounted (so portals inherit it too).
+ */
+.app-v3 {
+  --radius-xs: 0.125rem;
+  --radius-sm: 0.125rem;
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --text-xs--line-height: 1rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
+  --text-5xl--line-height: 1;
+  --text-6xl--line-height: 1;
+  --text-7xl--line-height: 1;
+  --text-8xl--line-height: 1;
+  --text-9xl--line-height: 1;
+}
+@layer base {
+  /* v3 preflight: default border colour was gray-200, buttons show a pointer, gray-400 placeholders */
+  .app-v3 *,
+  .app-v3 ::after,
+  .app-v3 ::before,
+  .app-v3 ::backdrop,
+  .app-v3 ::file-selector-button {
+    border-color: #e5e7eb;
+  }
+  .app-v3 button:not(:disabled),
+  .app-v3 [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  .app-v3 input::placeholder,
+  .app-v3 textarea::placeholder {
+    color: #9ca3af;
+  }
+  /* The original app resets every element to weight 400 (no inheritance). */
+  .app-v3 * {
+    font-weight: 400;
+  }
+  .app-v3 body {
+    font-size: var(--normal-font-size);
+    font-weight: 500;
+    color: var(--text-color);
+  }
+  .app-v3 #root {
+    font-weight: 400;
+  }
+  .app-v3 h4 {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    color: hsl(var(--foreground));
+  }
+}
+
+.bx-shadow-1 {
+  box-shadow: 0 10px 42.1px #76797b40;
+}
+.theme-btn-bx-shadow {
+  box-shadow: 0 0 50px 20px #7e85881a;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Settings form: antd select / date-picker skin (.my-select / .my-date-picker in the original) */
+.app-v3 .my-select.ant-select-lg {
+  height: 44px;
+}
+.app-v3 .my-select .ant-select-selector {
+  height: 44px !important;
+  background-color: #f7f7f7 !important;
+  border-color: #d0d2d5 !important;
+  border-radius: 4px !important;
+  color: hsl(var(--foreground));
+}
+.app-v3 .my-select .ant-select-selection-placeholder,
+.app-v3 .my-select .ant-select-selection-item {
+  color: hsl(var(--foreground));
+}
+.app-v3 .my-select:hover .ant-select-selector,
+.app-v3 .my-select.ant-select-focused .ant-select-selector {
+  border-color: hsl(var(--primary)) !important;
+}
+.app-v3 .my-date-picker {
+  height: 44px;
+  border-color: #d0d2d5;
+  border-radius: 4px;
+}
+.app-v3 .my-date-picker:hover,
+.app-v3 .my-date-picker.ant-picker-focused {
+  border-color: hsl(var(--primary));
+}
+.app-v3 .my-date-picker input::placeholder {
+  color: hsl(var(--foreground));
+}
+
+/* react-phone-input-2 skin used on the sign-up form */
+.app-phone-input .react-tel-input {
+  position: relative;
+  z-index: 30;
+  font-family: inherit;
+}
+.app-phone-input .react-tel-input .form-control {
+  width: 100%;
+  height: 48px;
+  font-size: 14px;
+  color: hsl(var(--foreground));
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--border-light));
+  border-radius: 8px;
+}
+.app-phone-input .react-tel-input .form-control:focus {
+  border-color: hsl(var(--primary));
+  box-shadow: none;
+}
+.app-phone-input .react-tel-input .form-control::placeholder {
+  color: hsl(var(--muted-foreground));
+}
+.app-phone-input .react-tel-input .flag-dropdown {
+  background: transparent;
+  border: none;
+  border-right: 1px solid hsl(var(--border-light));
+  border-radius: 8px 0 0 8px;
+}
+.app-phone-input .react-tel-input .selected-flag {
+  background: transparent;
+  border-radius: 8px 0 0 8px;
+}
+.app-phone-input .react-tel-input .flag-dropdown.open .selected-flag,
+.app-phone-input .react-tel-input .selected-flag:focus,
+.app-phone-input .react-tel-input .selected-flag:hover {
+  background: hsl(var(--muted));
+}
+.app-phone-input .react-tel-input .selected-flag .arrow {
+  border-top-color: hsl(var(--muted-foreground));
+}
+.app-phone-input .react-tel-input .country-list {
+  z-index: 50;
+  margin-top: 6px;
+  background: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
+  border: 1px solid hsl(var(--border-light));
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+}
+.app-phone-input .react-tel-input .country-list .search {
+  background: hsl(var(--popover));
+  padding: 10px 10px 8px;
+}
+.app-phone-input .react-tel-input .country-list .search-box {
+  width: calc(100% - 4px);
+  margin: 0;
+  color: hsl(var(--foreground));
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--border-light));
+  border-radius: 6px;
+}
+.app-phone-input .react-tel-input .country-list .country .dial-code {
+  color: hsl(var(--muted-foreground));
+}
+.app-phone-input .react-tel-input .country-list .country.highlight,
+.app-phone-input .react-tel-input .country-list .country:hover {
+  background: hsl(var(--muted));
+}
+.app-phone-input .react-tel-input .country-list .no-entries-message {
+  color: hsl(var(--muted-foreground));
+}
+
+/* Theme toggle (avatar menu) */
+.toggle {
+  background-color: #fff;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 0 50px 20px rgba(0, 0, 0, 0.1);
+  line-height: 1;
+}
+.toggle .icon {
+  grid-column: 1 / 1;
+  grid-row: 1 / 1;
+  transition: transform 0.5s;
+}
+.toggle .icon--sun {
+  transform: scale(0);
+}
+#switch:checked + .icon--moon {
+  transform: rotate(1turn) scale(0);
+}
+#switch:checked ~ .icon--sun {
+  transition-delay: 0.2s;
+  transform: scale(1) rotate(1turn);
+}
+
+/* FontAwesome inline svg (used for the mobile menu icon) */
+.svg-inline--fa {
+  display: inline-block;
+  overflow: visible;
+  box-sizing: content-box;
+  vertical-align: -0.125em;
+}
+
+/* Swiper skins used on the marketplace home */
+.promotional-slider .swiper-pagination {
+  position: static;
+  padding-bottom: 8px;
+}
+.promotional-slider .swiper-pagination-bullet {
+  background: #141413;
+  margin: 0 4px;
+  opacity: 0.3;
+}
+.promotional-slider .swiper-pagination-bullet-active {
+  opacity: 1;
+}
+.merchant-spotlight-swiper.swiper {
+  padding-bottom: 1.5rem;
+}
+.merchant-spotlight-swiper .swiper-pagination {
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.merchant-spotlight-swiper .swiper-pagination-bullet {
+  width: 8px;
+  height: 8px;
+  margin: 0 !important;
+  border-radius: 9999px;
+  background: #e4e7ec;
+  opacity: 1;
+  transition: all 0.3s ease;
+}
+.merchant-spotlight-swiper .swiper-pagination-bullet-active {
+  width: 35px;
+  height: 7px;
+  background: hsl(var(--primary));
+}
+
+/* Add Funds / receipt modals */
+.remove-modal-padding .ant-modal-content {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  border-radius: 30px !important;
+}
+@media (max-width: 767px) {
+  .remove-modal-padding .ant-modal-content {
+    border-radius: 20px !important;
+  }
+}
+
+/* Marketing-site helpers */
+@utility h-mobile-header-height {
+  height: var(--mobile-header-height);
+}
+@utility h-header-height {
+  height: var(--header-height);
+}
+.linear-gradient-1 {
+  background: linear-gradient(98.33deg, #ff5a35 0.27%, #993620 153.1%);
+}
+.linear-gradient-2 {
+  background: linear-gradient(90deg, #ff5a35 0%, #ff9c86 100%);
+}
+.rounded-3xls {
+  border-radius: calc(var(--radius) * 2.4);
+}
