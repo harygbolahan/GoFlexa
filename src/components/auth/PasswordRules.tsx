@@ -31,7 +31,7 @@ export function PasswordRules({ password }: { password: string }) {
   return (
     <div className="mt-2.5 flex flex-col gap-1.5">
       <span className="text-xs font-medium text-foreground">
-        Password must contain
+        Password must have
       </span>
       {passwordRules(password).map((r) => (
         <div

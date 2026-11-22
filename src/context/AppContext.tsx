@@ -7,6 +7,7 @@ import React, {
   useState,
 } from "react"
 import { useAuth } from "@/context/AuthContext"
+import { toNumber, walletApi, type Wallet } from "@/lib/api/wallet"
 
 export interface CartItem {
   id: string
@@ -42,17 +43,16 @@ export interface Order {
   delivery?: string
 }
 
-export interface WalletTx {
-  id: string
-  txid: string
-  amount: number
-  status: "pending" | "completed" | "failed"
-  method: string
-  createdAt: string
-}
-
 interface AppContextType {
-  user: { id: string; name: string; email: string; balance: number }
+  /** The signed-in user (backend fields) plus the live wallet balance (0 until loaded). */
+  user: {
+    uuid: string
+    username: string
+    full_name: string
+    email: string
+    referral_code: string
+    balance: number
+  }
   cart: CartItem[]
   cartCount: number
   addToCart: (item: Omit<CartItem, "quantity"> & { quantity?: number }) => void
@@ -63,25 +63,19 @@ interface AppContextType {
   markAllRead: () => void
   orders: Order[]
   placeOrder: (items: CartItem[]) => { ok: boolean; error?: string }
-  deposits: WalletTx[]
-  withdrawals: WalletTx[]
-  /** Deducts `amount` from the wallet. Returns false (and toasts nothing) if funds are insufficient. */
+  /** GET /wallet, or null before it loads. */
+  wallet: Wallet | null
+  refreshWallet: () => Promise<void>
+  /**
+   * Mock purchase pages (not wired to the API yet): true when the real
+   * balance covers `amount`. It moves no money; each page's real purchase
+   * endpoint will take over.
+   */
   spend: (amount: number) => boolean
+  /** Mock pages call this on a cancelled mock order; no money moved, so it does nothing. */
   refund: (amount: number) => void
-  deposit: (amount: number, method?: string) => WalletTx
   favourites: string[]
   toggleFavourite: (id: string) => void
-}
-
-// Seed so the demo account matches the original wallet screen on first load.
-const SEEDED_USER_ID = "93f0757b-0970-47c1-b07f-d4fec8998f65"
-const SEEDED_DEPOSIT: WalletTx = {
-  id: "seed-deposit",
-  txid: "f08ded47-33c4-4b05-8307-0462711d151a",
-  amount: 10,
-  status: "pending",
-  method: "From bank",
-  createdAt: "2026-10-14T09:24:00",
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined)
@@ -110,20 +104,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const { user: authUser } = useAuth()
-  const uid = authUser?.id ?? "guest"
+  const uid = authUser?.uuid ?? "guest"
 
   const [cart, setCart] = usePersisted<CartItem[]>(`acct.cart.${uid}`, [])
-  const [balance, setBalance] = usePersisted<number>(`acct.balance.${uid}`, 0)
   const [orders, setOrders] = usePersisted<Order[]>(`acct.orders.${uid}`, [])
   const [favourites, setFavourites] = usePersisted<string[]>(
     `acct.fav.${uid}`,
     []
   )
-  const [deposits, setDeposits] = usePersisted<WalletTx[]>(
-    `acct.deposits.${uid}`,
-    uid === SEEDED_USER_ID ? [SEEDED_DEPOSIT] : []
-  )
-  const [withdrawals] = usePersisted<WalletTx[]>(`acct.withdrawals.${uid}`, [])
+  const [wallet, setWallet] = useState<Wallet | null>(null)
+  const balance = toNumber(wallet?.balance)
+
+  const refreshWallet = useCallback(async () => {
+    try {
+      setWallet(await walletApi.wallet())
+    } catch {
+      /* keep the last known balance; the wallet page shows its own errors */
+    }
+  }, [])
+
+  // Load for the signed-in user, and refresh whenever the tab regains focus
+  // (e.g. coming back from a payment provider's checkout).
+  const userId = authUser?.uuid
+  useEffect(() => {
+    if (!userId) return
+    let live = true
+    walletApi.wallet().then(
+      (w) => live && setWallet(w),
+      () => {}
+    )
+    const onFocus = () => document.visibilityState === "visible" && void refreshWallet()
+    window.addEventListener("focus", onFocus)
+    document.addEventListener("visibilitychange", onFocus)
+    return () => {
+      live = false
+      setWallet(null)
+      window.removeEventListener("focus", onFocus)
+      document.removeEventListener("visibilitychange", onFocus)
+    }
+  }, [userId, refreshWallet])
+
   const [notifications, setNotifications] = usePersisted<Notification[]>(
     `acct.notifs.${uid}`,
     []
@@ -174,47 +194,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     [setNotifications]
   )
 
-  const deposit = useCallback(
-    (amount: number, method = "From bank") => {
-      const tx: WalletTx = {
-        id: crypto.randomUUID(),
-        txid: crypto.randomUUID(),
-        amount,
-        status: "completed",
-        method,
-        createdAt: new Date().toISOString(),
-      }
-      setDeposits((prev) => [tx, ...prev])
-      setBalance((b) => Math.round((b + amount) * 100) / 100)
-      setNotifications((prev) => [
-        {
-          id: crypto.randomUUID(),
-          title: "Deposit successful",
-          body: `Your wallet has been credited with $${amount.toFixed(2)}.`,
-          createdAt: new Date().toISOString(),
-          read: false,
-        },
-        ...prev,
-      ])
-      return tx
-    },
-    [setBalance, setDeposits, setNotifications]
-  )
+  const spend = useCallback((amount: number) => amount <= balance, [balance])
 
-  const spend = useCallback(
-    (amount: number) => {
-      if (amount > balance) return false
-      setBalance((b) => Math.round((b - amount) * 100) / 100)
-      return true
-    },
-    [balance, setBalance]
-  )
+  const refund = useCallback((amount: number) => void amount, [])
 
-  const refund = useCallback(
-    (amount: number) => setBalance((b) => Math.round((b + amount) * 100) / 100),
-    [setBalance]
-  )
-
+  // Mock checkout: records the order locally without moving money.
   const placeOrder = useCallback<AppContextType["placeOrder"]>(
     (items) => {
       const total = items.reduce((s, i) => s + i.price * i.quantity, 0)
@@ -222,7 +206,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       if (total > balance) {
         return { ok: false, error: "Insufficient balance. Please fund your wallet." }
       }
-      setBalance((b) => Math.round((b - total) * 100) / 100)
       const now = new Date().toISOString()
       setOrders((prev) => [
         ...items.map<Order>((i) => ({
@@ -241,7 +224,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       setCart((prev) => prev.filter((c) => !items.some((i) => i.id === c.id)))
       return { ok: true }
     },
-    [balance, setBalance, setOrders, setCart]
+    [balance, setOrders, setCart]
   )
 
   const toggleFavourite = useCallback(
@@ -255,9 +238,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   const value = useMemo<AppContextType>(
     () => ({
       user: {
-        id: authUser?.id ?? "",
-        name: authUser?.name ?? "",
+        uuid: authUser?.uuid ?? "",
+        username: authUser?.username ?? "",
+        full_name: authUser?.full_name ?? "",
         email: authUser?.email ?? "",
+        referral_code: authUser?.referral_code ?? "",
         balance,
       },
       cart,
@@ -270,11 +255,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       markAllRead,
       orders,
       placeOrder,
-      deposits,
-      withdrawals,
+      wallet,
+      refreshWallet,
       spend,
       refund,
-      deposit,
       favourites,
       toggleFavourite,
     }),
@@ -290,11 +274,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       markAllRead,
       orders,
       placeOrder,
-      deposits,
-      withdrawals,
+      wallet,
+      refreshWallet,
       spend,
       refund,
-      deposit,
       favourites,
       toggleFavourite,
     ]

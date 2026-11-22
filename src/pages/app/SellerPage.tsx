@@ -168,7 +168,7 @@ export function SellerPage() {
   const [ads] = useUserState<Ad[]>("ads", [])
   const [page, setPage] = useState(1)
 
-  const isMe = !!user && user.id === id
+  const isMe = !!user && user.uuid === id
   const seller = sellers.find((s) => s.id === id)
 
   const list = useMemo(
@@ -188,10 +188,14 @@ export function SellerPage() {
     toast.success("Merchant link copied")
   }
 
-  const name = isMe ? user!.name : profile!.name
+  const name = isMe ? user!.full_name : profile!.name
   const cover = isMe ? DEFAULT_COVER : profile!.cover
   const avatar = isMe ? "/assets/demo-user.png" : seller!.image
-  const joined = isMe ? new Date(user!.createdAt).toLocaleDateString("en-US") : profile!.joined
+  const joined = isMe
+    ? user!.created_at
+      ? new Date(user!.created_at).toLocaleDateString("en-US")
+      : ""
+    : profile!.joined
 
   return (
     <div className="py-8 md:py-12">

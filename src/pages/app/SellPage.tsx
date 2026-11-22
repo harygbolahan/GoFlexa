@@ -42,7 +42,7 @@ const inputCls =
 
 export function SellPage() {
   const navigate = useNavigate()
-  const { spend, deposit } = useApp()
+  const { spend } = useApp()
   const [merchant, setMerchant] = useUserState<{ paid: boolean }>("merchant", { paid: false })
   const [, setAds] = useUserState<Ad[]>("ads", [])
   const [step, setStep] = useState(merchant.paid ? 1 : 0)
@@ -54,13 +54,10 @@ export function SellPage() {
   const local = (FEE * currency.rate).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   const payLabel = method === "bank" ? `Pay ${currency.sym} ${local}` : `Pay ${money(FEE)}`
 
+  // Demo only: the backend has no merchant selling yet, so no money moves here.
   const pay = () => {
-    if (method === "wallet") {
-      if (!spend(FEE)) return void toast.error("Insufficient balance. Please fund your wallet.")
-    } else {
-      // Simulated card / crypto gateway: credit the exact fee, then debit it.
-      deposit(FEE, method === "bank" ? `From ${currency.code} bank` : "Crypto transfer")
-      spend(FEE)
+    if (method === "wallet" && !spend(FEE)) {
+      return void toast.error("Insufficient balance. Please fund your wallet.")
     }
     setMerchant({ paid: true })
     toast.success("Payment received. You are now a merchant!")

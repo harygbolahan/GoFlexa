@@ -30,14 +30,14 @@ export function ProfileMenu({ onNavigate, onSupport, onLogout }: ProfileMenuProp
       <div className="border-b border-b-border-light px-5 pb-4 pt-16 md:pb-2 md:pl-2 md:pt-2">
         <div className="hidden flex-col items-center gap-2 pb-1 md:flex md:flex-row md:gap-5">
           <h4 className="flex items-center gap-1 text-sm md:text-base">
-            {user.name}
+            {user.full_name}
           </h4>
         </div>
         <p className="textG hidden md:block">{user.email}</p>
         <div className="flex items-center gap-1 md:hidden">
           <div className="">
             <div className="relative">
-              <Link to={`/seller/${user.id}`} onClick={onNavigate}>
+              <Link to={`/seller/${user.uuid}`} onClick={onNavigate}>
                 <img
                   alt="avatar icon"
                   width="40"
@@ -51,7 +51,7 @@ export function ProfileMenu({ onNavigate, onSupport, onLogout }: ProfileMenuProp
           <div className="flex w-full items-center justify-between gap-2">
             <div className="min-w-0">
               <h4 className="flex items-center gap-1 truncate font-satoshi text-sm font-bold leading-[18px] text-foreground">
-                {user.name}
+                {user.full_name}
               </h4>
               <p className="max-w-40 truncate text-[13px] leading-[1.4] text-muted-foreground">
                 {user.email}

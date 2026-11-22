@@ -1,270 +1,214 @@
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useEffectEvent, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { toast } from "react-toastify"
-import {
-  I_18a6e45,
-  I_4235ee4,
-  I_7926f34,
-  I_f219f2d,
-} from "@/components/icons/gen"
-import { PickerModal } from "@/components/app/PickerModal"
+import { I_4235ee4, I_7926f34, I_dbd8e5e, I_f219f2d } from "@/components/icons/gen"
+import { Modal } from "@/components/app/Modal"
+import { Spinner } from "@/components/auth/Spinner"
 import { useApp } from "@/context/AppContext"
+import { errorMessage } from "@/lib/api/client"
+import { numbersApi, type NumberOrder } from "@/lib/api/numbers"
+import { formatMoney } from "@/lib/api/wallet"
+import { usePagedList } from "@/lib/usePagedList"
 import { useUserState } from "@/lib/useUserState"
-import { SMS_SERVICES } from "@/mock/smsServices"
-import { money, shortDate } from "@/mock/helpers"
+import { shortDate } from "@/mock/helpers"
+import { BuyNumber } from "@/pages/app/sms/BuyNumber"
+import { isOpenOrder, NumberOrderCard, STATUS_STYLE } from "@/pages/app/sms/NumberOrderCard"
 
-const COUNTRIES = [
-  ["us", "United States", 1],
-  ["gb", "United Kingdom", 1.3],
-  ["ng", "Nigeria", 0.8],
-  ["gh", "Ghana", 0.9],
-  ["ke", "Kenya", 0.9],
-  ["za", "South Africa", 1.1],
-  ["in", "India", 0.7],
-  ["ca", "Canada", 1.2],
-  ["de", "Germany", 1.5],
-  ["fr", "France", 1.4],
-  ["br", "Brazil", 0.8],
-  ["id", "Indonesia", 0.6],
-] as const
+/** A completed order stays on "Active" this long (or until "Done"), so its code is easy to find. */
+const RECENT_MS = 30 * 60 * 1000
+/** Matches the backend's numbers.poll_seconds default; it re-checks the supplier at most that often. */
+const POLL_MS = 10_000
 
-interface SmsOrder {
-  id: string
-  service: string
-  country: string
-  number: string
-  price: number
-  status: "pending" | "completed" | "cancelled" | "expired" | "refunded"
-  code?: string
-  createdAt: string
-}
-
-const hash = (s: string) =>
-  [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
-const priceFor = (service: string, factor: number) =>
-  Math.round((0.25 + (hash(service) % 200) / 100) * factor * 100) / 100
-const fakeNumber = () =>
-  `+1 ${Math.floor(200 + Math.random() * 700)} ${Math.floor(200 + Math.random() * 700)} ${Math.floor(1000 + Math.random() * 9000)}`
-
-const STATUS_STYLE: Record<SmsOrder["status"], string> = {
-  pending: "bg-warning-surface text-warning",
-  completed: "bg-success-surface text-success",
-  cancelled: "bg-destructive-surface text-destructive",
-  expired: "bg-muted text-muted-foreground",
-  refunded: "bg-info-surface text-info",
-}
+type Tab = "active" | "history"
 
 export function SmsServicePage() {
   const navigate = useNavigate()
-  const { user, spend, refund } = useApp()
-  const [orders, setOrders] = useUserState<SmsOrder[]>("sms", [])
+  const { refreshWallet } = useApp()
   const [view, setView] = useState<"list" | "form">("list")
-  const [tab, setTab] = useState<"orders" | "history">("orders")
-  const [service, setService] = useState<string | null>(null)
-  const [country, setCountry] = useState<(typeof COUNTRIES)[number] | null>(
-    null
-  )
-  const [picker, setPicker] = useState<"service" | "country" | null>(null)
+  const [tab, setTab] = useState<Tab>("active")
+  const [active, setActive] = useState<NumberOrder[] | null>(null)
+  const [activeError, setActiveError] = useState<string>()
+  const [dismissed, setDismissed] = useUserState<string[]>("sms.dismissed", [])
+  const [version, setVersion] = useState(0)
+  const [detail, setDetail] = useState<NumberOrder | null>(null)
 
-  // Simulate incoming verification codes for pending orders.
-  useEffect(() => {
-    const pending = orders.filter((o) => o.status === "pending")
-    if (!pending.length) return
-    const t = setTimeout(() => {
-      setOrders((prev) =>
-        prev.map((o) =>
-          o.status === "pending" &&
-          Date.now() - new Date(o.createdAt).getTime() > 5000
-            ? {
-                ...o,
-                status: "completed",
-                code: String(Math.floor(100000 + Math.random() * 900000)),
-              }
-            : o
-        )
-      )
-    }, 5200)
-    return () => clearTimeout(t)
-  }, [orders, setOrders])
+  const fetchHistory = useCallback((page: number) => numbersApi.orders(page, 20), [])
+  const history = usePagedList(fetchHistory, version)
 
-  const cost = service && country ? priceFor(service, country[2]) : null
-  const serviceItems = useMemo(
-    () => SMS_SERVICES.map((s) => ({ id: s, label: s })),
-    []
-  )
-  const countryItems = useMemo(
-    () =>
-      COUNTRIES.map(([id, label, f]) => ({
-        id,
-        label,
-        hint: service ? money(priceFor(service, f)) : undefined,
-      })),
-    [service]
-  )
-
-  const proceed = () => {
-    if (!service || !country || cost == null) return
-    if (!spend(cost)) {
-      toast.error("Insufficient balance. Please fund your wallet.")
-      return
-    }
-    setOrders((prev) => [
-      {
-        id: crypto.randomUUID(),
-        service,
-        country: country[1],
-        number: fakeNumber(),
-        price: cost,
-        status: "pending",
-        createdAt: new Date().toISOString(),
-      },
-      ...prev,
-    ])
-    toast.success("Number acquired. Waiting for SMS…")
-    setService(null)
-    setCountry(null)
-    setView("list")
-    setTab("orders")
-  }
-
-  const cancel = (o: SmsOrder) => {
-    refund(o.price)
-    setOrders((prev) =>
-      prev.map((x) => (x.id === o.id ? { ...x, status: "refunded" } : x))
+  // Active = open orders, plus recent completed ones not yet marked done; each with its details.
+  const loadActive = useEffectEvent(async () => {
+    const { data } = await numbersApi.orders(1, 30)
+    const since = Date.now() - RECENT_MS
+    const wanted = data.filter(
+      (o) =>
+        !dismissed.includes(o.uuid) &&
+        (isOpenOrder(o) || (o.status === "completed" && new Date(o.created_at).getTime() > since))
     )
-    toast.success("Order cancelled and refunded")
+    return Promise.all(wanted.map((o) => numbersApi.order(o.uuid)))
+  })
+
+  useEffect(() => {
+    let live = true
+    loadActive().then(
+      (orders) => {
+        if (!live) return
+        setActive(orders)
+        setActiveError(undefined)
+      },
+      (err) => live && setActiveError(errorMessage(err))
+    )
+    return () => {
+      live = false
+    }
+  }, [version])
+
+  /** `fromPoll`: compare with what's on screen and announce a status change. */
+  const applyUpdate = (fresh: NumberOrder, fromPoll = false) => {
+    const before = fromPoll ? active?.find((o) => o.uuid === fresh.uuid) : undefined
+    setActive((list) => list?.map((o) => (o.uuid === fresh.uuid ? fresh : o)) ?? list)
+    setDetail((d) => (d?.uuid === fresh.uuid ? fresh : d))
+    if (before && before.status !== fresh.status) {
+      if (fresh.status === "completed") toast.success(`Code received for ${fresh.details?.service ?? "your number"}`)
+      if (fresh.status === "refunded" || fresh.status === "cancelled") {
+        toast.info("No code arrived, so the number was refunded.")
+      }
+      void refreshWallet()
+      history.setItems((list) => list?.map((o) => (o.uuid === fresh.uuid ? fresh : o)) ?? list)
+    }
+  }
+  const onPolled = useEffectEvent((fresh: NumberOrder) => applyUpdate(fresh, true))
+
+  // Poll open orders while they wait for their SMS.
+  const openKey = (active ?? []).filter(isOpenOrder).map((o) => o.uuid).join(",")
+  useEffect(() => {
+    if (!openKey) return
+    const timer = setInterval(() => {
+      for (const uuid of openKey.split(",")) {
+        numbersApi.order(uuid).then(onPolled, () => {})
+      }
+    }, POLL_MS)
+    return () => clearInterval(timer)
+  }, [openKey])
+
+  const changed = (fresh: NumberOrder) => {
+    applyUpdate(fresh)
+    void refreshWallet()
+    history.setItems((list) => list?.map((o) => (o.uuid === fresh.uuid ? fresh : o)) ?? list)
   }
 
-  const shown = orders.filter((o) =>
-    tab === "orders" ? o.status === "pending" : o.status !== "pending"
-  )
+  const done = (order: NumberOrder) => {
+    setDismissed((d) => [...d.filter((x) => x !== order.uuid), order.uuid].slice(-200))
+    setActive((list) => list?.filter((o) => o.uuid !== order.uuid) ?? list)
+  }
+
+  const openDetail = async (order: NumberOrder) => {
+    try {
+      setDetail(await numbersApi.order(order.uuid))
+    } catch (err) {
+      toast.error(errorMessage(err))
+    }
+  }
 
   if (view === "form") {
     return (
-      <div className="flex w-full flex-col gap-4">
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              aria-label="Go back"
-              onClick={() => setView("list")}
-              className="flex size-10 items-center justify-center rounded-full bg-card text-foreground"
-            >
-              <I_7926f34 className="size-4" />
-            </button>
-            <p className="font-satoshi text-2xl font-bold text-foreground lg:text-[32px]">
-              SMS
-            </p>
-          </div>
-          <div className="flex w-full flex-col gap-5">
-            <a
-              href="https://youtu.be/FxChcfD0q3E?si=qADQfaNikDKQSoag"
-              target="_blank"
-              rel="noreferrer"
-              className="flex w-full items-start gap-2 rounded-lg bg-destructive-surface px-4 py-3.5"
-            >
-              <I_4235ee4 className="size-4 shrink-0 text-[#FF0000]" />
-              <span className="flex-1 text-xs font-medium text-foreground">
-                Watch how to boost your social media services
-              </span>
-              <I_f219f2d className="size-5 shrink-0 text-primary" />
-            </a>
-            <div className="flex w-full flex-col gap-3.5">
-              <div className="flex w-full flex-col gap-1.5">
-                <p className="font-satoshi text-[15px] font-medium text-foreground">
-                  Service
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setPicker("service")}
-                  className="flex w-full items-center justify-between rounded-lg border border-border-light px-4 py-3.5 text-left disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <span className="flex flex-1 items-center gap-1.5 font-satoshi text-[15px]">
-                    <span
-                      className={
-                        service ? "text-foreground" : "text-muted-foreground"
-                      }
-                    >
-                      {service ?? "Choose Category"}
-                    </span>
-                  </span>
-                  <I_18a6e45 className="size-4 shrink-0 text-muted-foreground" />
-                </button>
-              </div>
-              <div className="flex w-full flex-col gap-1.5">
-                <p className="font-satoshi text-[15px] font-medium text-foreground">
-                  Country
-                </p>
-                <button
-                  type="button"
-                  disabled={!service}
-                  onClick={() => setPicker("country")}
-                  className="flex w-full items-center justify-between rounded-lg border border-border-light px-4 py-3.5 text-left disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <span className="flex flex-1 items-center gap-1.5 font-satoshi text-[15px]">
-                    <span
-                      className={
-                        country ? "text-foreground" : "text-muted-foreground"
-                      }
-                    >
-                      {country
-                        ? country[1]
-                        : service
-                          ? "Select a country"
-                          : "Select a service first"}
-                    </span>
-                  </span>
-                  <I_18a6e45 className="size-4 shrink-0 text-muted-foreground" />
-                </button>
-              </div>
-              <div className="flex w-full flex-col gap-1.5">
-                <div className="flex w-full items-center justify-between font-satoshi text-[15px] font-medium text-foreground">
-                  <span>Cost</span>
-                  <span className="text-xs text-foreground">
-                    Balance: ${user.balance}
-                  </span>
-                </div>
-                <div className="flex w-full items-center rounded-lg border border-border-light px-4 py-3.5">
-                  <span className="text-[15px] text-foreground">
-                    ${cost ?? ""}
-                  </span>
-                </div>
-              </div>
-            </div>
-            <button
-              type="button"
-              disabled={cost == null}
-              onClick={proceed}
-              className="flex h-[50px] w-full items-center justify-center rounded-full bg-primary px-6 py-3 font-satoshi text-sm text-white disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Proceed
-            </button>
-          </div>
+      <BuyNumber
+        onBack={() => setView("list")}
+        onBought={(order) => {
+          setActive((list) => [order, ...(list ?? []).filter((o) => o.uuid !== order.uuid)])
+          setVersion((v) => v + 1)
+          setTab("active")
+          setView("list")
+        }}
+      />
+    )
+  }
+
+  const pastOrders = (history.items ?? []).filter((o) => !isOpenOrder(o))
+  const empty = (
+    <div className="flex w-full flex-col items-center rounded-[32px] bg-background px-4 py-6">
+      <div className="flex w-full flex-col items-center gap-5 py-16">
+        <img src="/assets/empty/empty-sms.png" alt="Empty SMS" className="h-24 w-32" />
+        <div className="flex flex-col items-center gap-1.5 text-center">
+          <p className="text-[15px] font-medium text-foreground">
+            {tab === "active" ? "No active numbers" : "No SMS history yet"}
+          </p>
+          <p className="text-xs text-muted-foreground">All SMS will show here</p>
         </div>
-        <PickerModal
-          open={picker === "service"}
-          title="Service"
-          placeholder="Search service"
-          items={serviceItems}
-          onClose={() => setPicker(null)}
-          onPick={(i) => {
-            setService(i.id)
-            setCountry(null)
-            setPicker(null)
-          }}
-        />
-        <PickerModal
-          open={picker === "country"}
-          title="Country"
-          placeholder="Search country"
-          items={countryItems}
-          onClose={() => setPicker(null)}
-          onPick={(i) => {
-            setCountry(COUNTRIES.find((c) => c[0] === i.id) ?? null)
-            setPicker(null)
-          }}
-        />
+        <button
+          type="button"
+          onClick={() => setView("form")}
+          className="flex h-11 w-full max-w-[354px] items-center justify-center rounded-full bg-primary px-6 py-3 font-satoshi text-sm text-white md:h-[50px]"
+        >
+          Get number
+        </button>
       </div>
+    </div>
+  )
+  const loading = (
+    <div className="flex w-full justify-center py-16 text-primary">
+      <Spinner className="size-8" />
+    </div>
+  )
+  const failed = (message: string) => (
+    <div className="flex w-full flex-col items-center gap-3 py-16 text-center text-sm text-muted-foreground">
+      <p>{message}</p>
+      <button type="button" className="appOutlineBtn" onClick={() => setVersion((v) => v + 1)}>
+        Try again
+      </button>
+    </div>
+  )
+
+  let content: React.ReactNode
+  if (tab === "active") {
+    content = activeError
+      ? failed(activeError)
+      : !active
+        ? loading
+        : active.length === 0
+          ? empty
+          : active.map((o) => <NumberOrderCard key={o.uuid} order={o} onChange={changed} onDone={done} />)
+  } else {
+    content = history.error ? (
+      failed(history.error)
+    ) : !history.items ? (
+      loading
+    ) : pastOrders.length === 0 && !history.hasMore ? (
+      empty
+    ) : (
+      <>
+        {pastOrders.map((o) => (
+          <button
+            key={o.uuid}
+            type="button"
+            onClick={() => void openDetail(o)}
+            className="flex w-full flex-col gap-2 rounded-[22px] border border-card-border bg-gray20/50 p-4 text-left transition-colors hover:bg-gray20"
+          >
+            <div className="flex w-full items-center justify-between gap-2">
+              <h3 className="truncate text-base font-medium text-foreground">{o.description ?? "Number"}</h3>
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_STYLE[o.status].className}`}>
+                {STATUS_STYLE[o.status].label}
+              </span>
+            </div>
+            <div className="flex w-full flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span>
+                {o.server} · {formatMoney(o.total_price)}
+              </span>
+              <span>{shortDate(o.created_at)}</span>
+            </div>
+          </button>
+        ))}
+        {history.hasMore && (
+          <button
+            type="button"
+            disabled={history.loadingMore}
+            onClick={() => void history.loadMore()}
+            className="mx-auto flex items-center gap-1 text-xs font-medium text-primary disabled:opacity-50"
+          >
+            {history.loadingMore ? "Loading…" : "Load more"}
+            <I_dbd8e5e className="size-4" />
+          </button>
+        )}
+      </>
     )
   }
 
@@ -300,17 +244,15 @@ export function SmsServicePage() {
           className="flex w-full items-start gap-2 rounded-lg bg-destructive-surface px-4 py-3.5"
         >
           <I_4235ee4 className="size-4 shrink-0 text-[#FF0000]" />
-          <span className="flex-1 text-xs font-medium text-foreground">
-            Watch tutorial on how to get SMS orders
-          </span>
+          <span className="flex-1 text-xs font-medium text-foreground">Watch tutorial on how to get SMS orders</span>
           <I_f219f2d className="size-5 shrink-0 text-primary" />
         </a>
         <div className="flex w-full flex-col items-start gap-3.5 rounded-[32px] bg-background md:px-4 md:py-6">
           <div className="flex w-full items-start gap-2.5 rounded-full bg-gray20 p-1">
             {(
               [
-                ["orders", "SMS orders"],
-                ["history", "SMS History"],
+                ["active", "Active"],
+                ["history", "History"],
               ] as const
             ).map(([k, label]) => (
               <button
@@ -318,98 +260,27 @@ export function SmsServicePage() {
                 type="button"
                 onClick={() => setTab(k)}
                 className={`flex flex-1 items-center justify-center rounded-full py-2.5 text-center text-[15px] font-medium transition-colors ${
-                  tab === k
-                    ? "bg-background text-foreground"
-                    : "text-muted-foreground"
+                  tab === k ? "bg-background text-foreground" : "text-muted-foreground"
                 }`}
               >
                 {label}
+                {k === "active" && active && active.length > 0 && (
+                  <span className="ml-1.5 rounded-full bg-primary px-1.5 text-[11px] text-white">{active.length}</span>
+                )}
               </button>
             ))}
           </div>
-          <div className="flex w-full flex-col gap-3.5">
-            {shown.length === 0 ? (
-              <div className="flex w-full flex-col items-center rounded-[32px] bg-background px-4 py-6">
-                <div className="flex w-full flex-col items-center gap-5 py-16">
-                  <img
-                    src="/assets/empty/empty-sms.png"
-                    alt="Empty SMS"
-                    className="h-24 w-32"
-                  />
-                  <div className="flex flex-col items-center gap-1.5 text-center">
-                    <p className="text-[15px] font-medium text-foreground">
-                      No SMS requested
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      All SMS will show here
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setView("form")}
-                    className="flex h-11 w-full max-w-[354px] items-center justify-center rounded-full bg-primary px-6 py-3 font-satoshi text-sm text-white md:h-[50px]"
-                  >
-                    Get number
-                  </button>
-                </div>
-              </div>
-            ) : (
-              shown.map((o) => (
-                <div
-                  key={o.id}
-                  className="flex w-full flex-col gap-2 rounded-[22px] border border-card-border bg-gray20/50 p-4"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="truncate text-base font-medium text-foreground">
-                      {o.service}
-                    </h3>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-medium capitalize ${STATUS_STYLE[o.status]}`}
-                    >
-                      {o.status}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                    <span>
-                      {o.country} · {o.number} · {money(o.price)}
-                    </span>
-                    <span>{shortDate(o.createdAt)}</span>
-                  </div>
-                  {o.status === "pending" && (
-                    <div className="flex items-center justify-between rounded-lg bg-background px-3 py-2 text-sm">
-                      <span className="text-muted-foreground">
-                        Waiting for SMS…
-                      </span>
-                      <button
-                        className="font-medium text-destructive hover:underline"
-                        onClick={() => cancel(o)}
-                      >
-                        Cancel &amp; refund
-                      </button>
-                    </div>
-                  )}
-                  {o.code && (
-                    <div className="flex items-center justify-between rounded-lg bg-background px-3 py-2 text-sm">
-                      <span className="text-muted-foreground">
-                        Verification code
-                      </span>
-                      <button
-                        className="font-bold tracking-widest text-foreground"
-                        onClick={() => {
-                          navigator.clipboard?.writeText(o.code!)
-                          toast.success("Code copied")
-                        }}
-                      >
-                        {o.code}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              ))
-            )}
-          </div>
+          <div className="flex w-full flex-col gap-3.5">{content}</div>
         </div>
       </div>
+
+      <Modal open={detail !== null} onClose={() => setDetail(null)} width={460}>
+        {detail && (
+          <div className="p-4">
+            <NumberOrderCard order={detail} onChange={changed} />
+          </div>
+        )}
+      </Modal>
     </div>
   )
 }

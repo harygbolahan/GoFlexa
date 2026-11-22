@@ -205,7 +205,7 @@ function CreateForm({
   onCreated: (c: VCard) => void
 }) {
   const { user, spend } = useApp()
-  const [name, setName] = useState(user.name)
+  const [name, setName] = useState(user.full_name)
   const [useAccountMail, setUseAccountMail] = useState(true)
   const [email, setEmail] = useState(user.email)
   const [amount, setAmount] = useState("10")

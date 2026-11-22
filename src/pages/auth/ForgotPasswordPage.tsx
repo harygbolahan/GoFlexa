@@ -4,7 +4,8 @@ import { toast } from "react-toastify"
 import { AuthLayout, AuthLogo } from "@/components/auth/AuthLayout"
 import { AuthInput } from "@/components/auth/AuthInput"
 import { Spinner } from "@/components/auth/Spinner"
-import { DEMO_OTP, mockAuthApi } from "@/lib/mockAuth"
+import { errorMessage, fieldErrors } from "@/lib/api/client"
+import { authApi } from "@/lib/api/auth"
 import { isValidEmail } from "@/lib/validation"
 
 export function ForgotPasswordPage() {
@@ -21,12 +22,13 @@ export function ForgotPasswordPage() {
 
     setLoading(true)
     try {
-      await mockAuthApi.sendForgotEmail(email.trim())
-      toast.success("Reset code sent to your email")
-      toast.info(`Demo mode: use code ${DEMO_OTP}`)
+      const { message } = await authApi.forgotPassword(email.trim())
+      toast.success(message)
       navigate(`/auth/enter-forgot-otp/${encodeURIComponent(email.trim())}`)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Something went wrong")
+      const fields = fieldErrors(err, { email: "email" })
+      if (fields) setError(fields.email)
+      else toast.error(errorMessage(err))
     } finally {
       setLoading(false)
     }
@@ -51,6 +53,7 @@ export function ForgotPasswordPage() {
           name="email"
           placeholder="Type your Email address"
           value={email}
+          autoComplete="email"
           onChange={(e) => setEmail(e.target.value)}
           error={error}
         />

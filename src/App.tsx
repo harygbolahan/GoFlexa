@@ -10,7 +10,8 @@ import {
 import { ToastContainer } from "react-toastify"
 import "react-toastify/dist/ReactToastify.css"
 import { AppProvider } from "@/context/AppContext"
-import { AuthProvider, useAuth } from "@/context/AuthContext"
+import { AuthProvider } from "@/context/AuthContext"
+import { Protected, PublicOnly } from "@/components/auth/SessionGate"
 import { MobileAppModal } from "@/components/MobileAppModal"
 import { LandingHeader } from "@/pages/landing/LandingHeader"
 import { Hero } from "@/pages/landing/Hero"
@@ -25,7 +26,9 @@ import { LandingFooter } from "@/pages/landing/LandingFooter"
 import { SignInPage } from "@/pages/auth/SignInPage"
 import { SignUpPage } from "@/pages/auth/SignUpPage"
 import { ForgotPasswordPage } from "@/pages/auth/ForgotPasswordPage"
-import { OtpVerificationPage } from "@/pages/auth/OtpVerificationPage"
+import { VerifyEmailPage } from "@/pages/auth/VerifyEmailPage"
+import { ResetPasswordPage } from "@/pages/auth/ResetPasswordPage"
+import { TwoFactorPage } from "@/pages/auth/TwoFactorPage"
 import { SuccessPage } from "@/pages/auth/SuccessPage"
 
 // Internal App Shell and Pages
@@ -135,18 +138,6 @@ function V3Scope() {
   return <Outlet />
 }
 
-/** Redirects signed-in users away from sign-in / sign-up / forgot-password. */
-function PublicOnly() {
-  const { user } = useAuth()
-  return user ? <Navigate to="/home" replace /> : <Outlet />
-}
-
-/** Gates the dashboard behind a session. */
-function Protected() {
-  const { user } = useAuth()
-  return user ? <Outlet /> : <Navigate to="/auth/sign-in" replace />
-}
-
 export function App() {
   return (
     <AuthProvider>
@@ -170,21 +161,24 @@ export function App() {
                   path="/auth/forgot-password"
                   element={<ForgotPasswordPage />}
                 />
+                <Route path="/auth/two-factor" element={<TwoFactorPage />} />
               </Route>
-              <Route path="/auth/enter-otp" element={<OtpVerificationPage />} />
               <Route
                 path="/auth/enter-forgot-otp/:email"
-                element={<OtpVerificationPage />}
+                element={<ResetPasswordPage />}
               />
               <Route
                 path="/auth/password-reset-success"
                 element={<SuccessPage />}
               />
-              <Route path="/auth/sign-up-success" element={<SuccessPage />} />
-              <Route path="/auth/success" element={<SuccessPage />} />
 
-              {/* Dashboard (requires a session) */}
+
+              {/* Signed-in routes */}
               <Route element={<Protected />}>
+                <Route path="/auth/enter-otp" element={<VerifyEmailPage />} />
+                <Route path="/auth/sign-up-success" element={<SuccessPage />} />
+                <Route path="/auth/success" element={<SuccessPage />} />
+
                 <Route
                   element={
                     <ProductModalProvider>

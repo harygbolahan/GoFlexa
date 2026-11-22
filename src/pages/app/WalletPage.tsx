@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useCallback, useEffect, useEffectEvent, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { toast } from "react-toastify"
 import {
@@ -10,21 +10,91 @@ import {
   I_ecd2f32,
   I_fafc7c4,
 } from "@/components/icons/gen"
+import { Spinner } from "@/components/auth/Spinner"
 import { AddFundsModal } from "@/components/app/wallet/AddFundsModal"
-import { ReceiptModal } from "@/components/app/wallet/ReceiptModal"
-import { useApp, type WalletTx } from "@/context/AppContext"
-import { longDate, money } from "@/mock/helpers"
+import { ReceiptModal, type Receipt } from "@/components/app/wallet/ReceiptModal"
+import { useApp } from "@/context/AppContext"
+import { usePagedList } from "@/lib/usePagedList"
+import {
+  formatMoney,
+  toNumber,
+  walletApi,
+  type Deposit,
+  type DepositStatus,
+  type LedgerEntry,
+  type LedgerEntryType,
+} from "@/lib/api/wallet"
+import type { SupportIntent } from "@/lib/api/support"
+import { longDate, shortDate } from "@/mock/helpers"
 
-const TABS = ["Deposit History", "Withdrawal History", "Security"] as const
+const TABS = ["Deposits", "Transactions"] as const
 type Tab = (typeof TABS)[number]
 
-const STATUS: Record<WalletTx["status"], { label: string; color: string }> = {
+const PER_PAGE = 10
+/** How often pending deposits are re-checked (the backend asks the provider at most once a minute). */
+const POLL_MS = 10_000
+
+const DEPOSIT_STATUS: Record<DepositStatus, { label: string; color: string }> = {
   pending: { label: "Pending", color: "rgb(247, 144, 9)" },
-  completed: { label: "Completed", color: "rgb(18, 183, 106)" },
+  paid: { label: "Paid", color: "rgb(18, 183, 106)" },
+  underpaid: { label: "Underpaid", color: "rgb(247, 144, 9)" },
   failed: { label: "Failed", color: "rgb(240, 68, 56)" },
+  expired: { label: "Expired", color: "rgb(152, 162, 179)" },
+  needs_review: { label: "Under review", color: "rgb(247, 144, 9)" },
 }
 
-const PREVIEW = 3
+const GATEWAY_LABEL: Record<string, string> = { cryptomus: "Crypto", bachs: "Local payment" }
+
+const ENTRY_LABEL: Record<LedgerEntryType, string> = {
+  deposit: "Deposit",
+  purchase: "Purchase",
+  refund: "Refund",
+  upgrade: "Tier upgrade",
+  bonus: "Bonus",
+  referral: "Referral reward",
+  adjustment: "Adjustment",
+  opening_balance: "Opening balance",
+  fee: "Fee",
+}
+
+const isOpen = (d: Deposit) =>
+  d.status === "pending" && (!d.expires_at || new Date(d.expires_at).getTime() > Date.now())
+
+const signed = (amount: string, currency = "USD") => {
+  const text = formatMoney({ amount, currency })
+  return Number(amount) > 0 ? `+${text}` : text
+}
+
+function depositReceipt(d: Deposit): Receipt {
+  const rows: [string, string][] = [
+    ["Deposited to", "USD wallet"],
+    ["Method", GATEWAY_LABEL[d.gateway] ?? d.gateway],
+    ["Status", DEPOSIT_STATUS[d.status].label],
+    ["Amount requested", formatMoney(d.requested)],
+  ]
+  if (d.paid) rows.push(["Amount paid", formatMoney(d.paid)])
+  if (d.fee && toNumber(d.fee) > 0) rows.push(["Fee", formatMoney(d.fee)])
+  if (d.credited) rows.push(["Credited", formatMoney(d.credited)])
+  rows.push(["Date", shortDate(d.created_at)], ["Reference", d.uuid])
+  return {
+    amount: d.credited ? signed(d.credited.amount) : formatMoney(d.requested),
+    subtitle: "Wallet deposit",
+    rows,
+    reference: d.uuid,
+  }
+}
+
+function entryReceipt(e: LedgerEntry): Receipt {
+  const rows: [string, string][] = [["Type", ENTRY_LABEL[e.type] ?? e.type]]
+  if (e.description) rows.push(["Description", e.description])
+  if (e.original_amount) rows.push(["Original amount", formatMoney(e.original_amount)])
+  rows.push(
+    ["Balance after", formatMoney(e.balance_after)],
+    ["Date", shortDate(e.created_at)],
+    ["Reference", e.reference]
+  )
+  return { amount: signed(e.amount.amount), subtitle: ENTRY_LABEL[e.type] ?? "Transaction", rows, reference: e.reference }
+}
 
 function CopyButton({ text }: { text: string }) {
   const [done, setDone] = useState(false)
@@ -35,7 +105,7 @@ function CopyButton({ text }: { text: string }) {
       title="Copy to clipboard"
       onClick={(e) => {
         e.stopPropagation()
-        navigator.clipboard?.writeText(text)
+        void navigator.clipboard?.writeText(text)
         setDone(true)
         toast.success("Copied to clipboard")
         setTimeout(() => setDone(false), 1500)
@@ -53,29 +123,161 @@ function CopyButton({ text }: { text: string }) {
   )
 }
 
+function StatCard({
+  label,
+  value,
+  note,
+  tone,
+}: {
+  label: string
+  value: string
+  note: string
+  tone: "in" | "out"
+}) {
+  return (
+    <div className="flex min-w-0 flex-1 basis-[calc(50%-7px)] flex-col items-start justify-center rounded-[16px] md:flex-[1_0_0] md:basis-0">
+      <div className="flex w-full items-start gap-3 md:gap-[16px]">
+        <div
+          className={`flex size-[40px] shrink-0 items-center justify-center overflow-hidden rounded-[59px] md:size-[47px] ${tone === "in" ? "bg-success-surface" : "bg-destructive-surface"}`}
+        >
+          {tone === "in" ? (
+            <I_423511c className="size-[14px] rotate-90 text-success md:size-[16px]" />
+          ) : (
+            <I_2b824e3 className="size-[14px] -rotate-90 text-primary md:size-[16px]" />
+          )}
+        </div>
+        <div className="flex min-w-0 flex-col items-start justify-center leading-normal text-foreground not-italic">
+          <p className="font-satoshi text-[11px] whitespace-nowrap md:text-xs">{label}</p>
+          <p className="font-satoshi text-[13px] font-bold md:text-sm">{value}</p>
+          <p className="h-[17px] font-satoshi text-[11px] md:text-[12px]">{note}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Row({
+  credit,
+  title,
+  subtitle,
+  reference,
+  amount,
+  status,
+  date,
+  action,
+  onOpen,
+}: {
+  credit: boolean
+  title: string
+  subtitle: string
+  reference: string
+  amount: string
+  status?: { label: string; color: string }
+  date: string
+  action?: React.ReactNode
+  onOpen: () => void
+}) {
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      aria-label={`${title} ${amount} — view receipt`}
+      onClick={onOpen}
+      onKeyDown={(e) => e.key === "Enter" && onOpen()}
+      className="flex w-full shrink-0 cursor-pointer items-center justify-between rounded-[16px] border border-card-border p-[8px] shadow-[0px_4px_51.2px_0px_rgba(169,174,177,0.2)] transition-colors hover:bg-gray20/50"
+    >
+      <div className="flex min-w-0 flex-1 items-center gap-[8px]">
+        <div
+          className={`flex size-[35px] shrink-0 items-center justify-center overflow-hidden rounded-[30px] ${credit ? "bg-success-surface" : "bg-destructive-surface"}`}
+        >
+          {credit ? (
+            <I_423511c className="size-[16px] rotate-90 text-success" />
+          ) : (
+            <I_2b824e3 className="size-[16px] -rotate-90 text-primary" />
+          )}
+        </div>
+        <div className="flex min-w-0 flex-col items-start gap-[4px] leading-normal not-italic">
+          <p className="w-full truncate font-satoshi text-[13px] font-medium text-foreground">{title}</p>
+          <p className="-mb-0.5 w-full truncate font-satoshi text-[11px] text-muted-foreground">{subtitle}</p>
+          <div className="flex items-center gap-2">
+            <span className="font-satoshi text-[10px] whitespace-nowrap text-muted-foreground" title={reference}>
+              Ref: {reference.slice(0, 11)}…
+            </span>
+            <CopyButton text={reference} />
+          </div>
+          {action}
+        </div>
+      </div>
+      <div className="ml-2 flex flex-col items-end justify-center gap-[5px]">
+        <p
+          className={`min-w-full text-right font-satoshi text-[14px] font-bold ${credit ? "text-success" : "text-foreground"}`}
+        >
+          {amount}
+        </p>
+        {status && (
+          <div className="flex w-full items-center justify-end gap-[4px]">
+            <span className="size-[6px] shrink-0 rounded-full" style={{ backgroundColor: status.color }}></span>
+            <p className="font-satoshi text-[10px] font-medium whitespace-nowrap" style={{ color: status.color }}>
+              {status.label}
+            </p>
+          </div>
+        )}
+        <p className="font-satoshi text-[10px] whitespace-nowrap text-muted-foreground">{date}</p>
+        <span className="flex items-center gap-0.5 font-satoshi text-[10px] font-medium text-primary">
+          Receipt
+          <I_fafc7c4 className="size-3" />
+        </span>
+      </div>
+    </div>
+  )
+}
+
 export function WalletPage() {
   const navigate = useNavigate()
-  const { user, deposits, withdrawals } = useApp()
-  const [tab, setTab] = useState<Tab>("Deposit History")
+  const { wallet, refreshWallet } = useApp()
+  const [tab, setTab] = useState<Tab>("Deposits")
   const [hidden, setHidden] = useState(false)
-  const [showAll, setShowAll] = useState(false)
   const [funds, setFunds] = useState(false)
-  const [receipt, setReceipt] = useState<WalletTx | null>(null)
+  const [receipt, setReceipt] = useState<Receipt | null>(null)
+  const [version, setVersion] = useState(0)
 
-  const totalDeposit = deposits
-    .filter((d) => d.status === "completed")
-    .reduce((s, d) => s + d.amount, 0)
-  const totalWithdrawal = withdrawals
-    .filter((d) => d.status === "completed")
-    .reduce((s, d) => s + d.amount, 0)
+  const fetchDeposits = useCallback((page: number) => walletApi.deposits(page, PER_PAGE), [])
+  const fetchEntries = useCallback((page: number) => walletApi.transactions(page, PER_PAGE), [])
+  const deposits = usePagedList(fetchDeposits, version)
+  const entries = usePagedList(fetchEntries, version)
 
-  const list =
-    tab === "Deposit History"
-      ? deposits
-      : tab === "Withdrawal History"
-        ? withdrawals
-        : []
-  const shown = showAll ? list : list.slice(0, PREVIEW)
+  // Coming back from checkout: keep asking about open deposits until they settle.
+  const pending = (deposits.items ?? []).filter(isOpen).map((d) => d.uuid)
+  const pendingKey = pending.join(",")
+  const { setItems: setDeposits } = deposits
+  const onSettled = useEffectEvent((d: Deposit) => {
+    if (d.status === "paid") toast.success(`Payment received. ${formatMoney(d.credited)} added to your wallet.`)
+    else if (d.status === "underpaid") toast.warning("Your payment was less than requested. We credited what arrived.")
+    else if (d.status === "failed" || d.status === "expired") toast.error("A deposit didn't go through.")
+    void refreshWallet()
+    setVersion((v) => v + 1)
+  })
+
+  useEffect(() => {
+    if (!pendingKey) return
+    const uuids = pendingKey.split(",")
+    const timer = setInterval(() => {
+      for (const uuid of uuids) {
+        walletApi.deposit(uuid).then(
+          (fresh) => {
+            if (fresh.status === "pending") return
+            setDeposits((list) => list?.map((d) => (d.uuid === uuid ? fresh : d)) ?? list)
+            onSettled(fresh)
+          },
+          () => {}
+        )
+      }
+    }, POLL_MS)
+    return () => clearInterval(timer)
+  }, [pendingKey, setDeposits])
+
+  const list = tab === "Deposits" ? deposits : entries
+  const remaining = wallet?.remaining_today
 
   return (
     <div>
@@ -92,20 +294,15 @@ export function WalletPage() {
           <div
             className="relative flex w-full shrink-0 items-start justify-between overflow-hidden rounded-[17px] p-4 md:px-[27px] md:py-[23px]"
             style={{
-              backgroundImage:
-                "linear-gradient(51.92deg, rgb(254, 99, 3) 50.625%, rgb(255, 178, 136) 136.22%)",
+              backgroundImage: "linear-gradient(51.92deg, rgb(254, 99, 3) 50.625%, rgb(255, 178, 136) 136.22%)",
             }}
           >
             <div className="flex min-w-0 flex-1 flex-col items-start gap-4">
               <div className="flex flex-col items-start gap-[4px]">
-                <div className="flex flex-wrap items-center gap-[6px]">
-                  <p className="font-satoshi text-[12px] whitespace-nowrap text-balanceLabel">
-                    Account balance
-                  </p>
-                </div>
+                <p className="font-satoshi text-[12px] whitespace-nowrap text-balanceLabel">Account balance</p>
                 <div className="flex w-full items-center gap-[5px]">
                   <p className="font-satoshi text-[20px] font-bold tracking-[-1px] whitespace-nowrap text-white md:text-[24px]">
-                    {hidden ? "••••" : money(user.balance)}
+                    {!wallet ? <Spinner /> : hidden ? "••••" : formatMoney(wallet.balance)}
                   </p>
                   <button
                     type="button"
@@ -118,18 +315,14 @@ export function WalletPage() {
                 </div>
               </div>
               <div className="flex w-full gap-1 md:gap-2">
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => setFunds(true)}
-                    className="flex w-full items-center justify-center gap-[4px] rounded-[75px] bg-white p-[8px] px-4 text-primary transition-colors hover:bg-white/90"
-                  >
-                    <I_423511c className="size-[16px] rotate-90 max-md:hidden" />
-                    <span className="text-center font-satoshi text-[14px] font-medium whitespace-nowrap md:w-[49px]">
-                      Deposit
-                    </span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setFunds(true)}
+                  className="flex items-center justify-center gap-[4px] rounded-[75px] bg-white p-[8px] px-4 text-primary transition-colors hover:bg-white/90"
+                >
+                  <I_423511c className="size-[16px] rotate-90 max-md:hidden" />
+                  <span className="text-center font-satoshi text-[14px] font-medium whitespace-nowrap">Deposit</span>
+                </button>
               </div>
             </div>
             <img
@@ -142,43 +335,19 @@ export function WalletPage() {
           </div>
 
           <div className="flex w-full flex-wrap items-center gap-[14px] rounded-[16px] bg-card p-[12px] md:flex-nowrap">
-            <div className="flex min-w-0 flex-1 basis-[calc(50%-7px)] flex-col items-start justify-center rounded-[16px] md:flex-[1_0_0] md:basis-0">
-              <div className="flex w-full items-start gap-3 md:gap-[16px]">
-                <div className="flex size-[40px] shrink-0 items-center justify-center overflow-hidden rounded-[59px] bg-success-surface md:size-[47px]">
-                  <I_423511c className="size-[14px] rotate-90 text-success md:size-[16px]" />
-                </div>
-                <div className="flex min-w-0 flex-col items-start justify-center leading-normal text-foreground not-italic">
-                  <p className="font-satoshi text-[11px] whitespace-nowrap md:text-xs">
-                    Total Deposit
-                  </p>
-                  <p className="font-satoshi text-[13px] font-bold md:text-sm">
-                    {money(totalDeposit)}
-                  </p>
-                  <p className="h-[17px] font-satoshi text-[11px] md:text-[12px]">
-                    All time
-                  </p>
-                </div>
-              </div>
-            </div>
+            <StatCard
+              label="Spent today"
+              value={wallet ? formatMoney(wallet.spent_today) : "—"}
+              note="Since midnight"
+              tone="out"
+            />
             <div className="relative hidden h-[58px] w-0 shrink-0 border-r border-card-border md:block"></div>
-            <div className="flex min-w-0 flex-1 basis-[calc(50%-7px)] flex-col items-start justify-center rounded-[16px] md:flex-[1_0_0] md:basis-0">
-              <div className="flex w-full items-start gap-3 md:gap-[16px]">
-                <div className="flex size-[40px] shrink-0 items-center justify-center overflow-hidden rounded-[59px] bg-destructive-surface md:size-[47px]">
-                  <I_2b824e3 className="size-[14px] -rotate-90 text-primary md:size-[16px]" />
-                </div>
-                <div className="flex min-w-0 flex-col items-start justify-center leading-normal text-foreground not-italic">
-                  <p className="font-satoshi text-[11px] whitespace-nowrap md:text-xs">
-                    Total Withdrawal
-                  </p>
-                  <p className="font-satoshi text-[13px] font-bold md:text-sm">
-                    {money(totalWithdrawal)}
-                  </p>
-                  <p className="h-[17px] font-satoshi text-[11px] md:text-[12px]">
-                    All time
-                  </p>
-                </div>
-              </div>
-            </div>
+            <StatCard
+              label="Daily limit left"
+              value={!wallet ? "—" : remaining ? formatMoney(remaining) : "No limit"}
+              note={wallet?.daily_limit ? `of ${formatMoney(wallet.daily_limit)} a day` : "No daily spending limit"}
+              tone="in"
+            />
           </div>
 
           <div className="flex w-full flex-col items-center justify-center gap-[16px]">
@@ -188,19 +357,14 @@ export function WalletPage() {
                   <button
                     key={t}
                     type="button"
-                    onClick={() => {
-                      setTab(t)
-                      setShowAll(false)
-                    }}
+                    onClick={() => setTab(t)}
                     className={`flex shrink-0 items-center justify-center border-b border-solid px-2 py-[10px] md:px-[10px] ${
                       tab === t ? "border-primary" : "border-transparent"
                     }`}
                   >
                     <span
                       className={`font-satoshi text-[13px] whitespace-nowrap md:text-[14px] ${
-                        tab === t
-                          ? "font-bold text-primary"
-                          : "font-normal text-foreground"
+                        tab === t ? "font-bold text-primary" : "font-normal text-foreground"
                       }`}
                     >
                       {t}
@@ -210,7 +374,11 @@ export function WalletPage() {
               </div>
               <button
                 type="button"
-                onClick={() => navigate("/account/support")}
+                onClick={() =>
+                  navigate("/account/support", {
+                    state: { newTicket: { category: "deposit" } } satisfies SupportIntent,
+                  })
+                }
                 className="hidden items-center justify-center rounded-lg bg-primary px-5 py-1.5 font-satoshi text-sm font-medium whitespace-nowrap text-white transition-colors hover:bg-primary/90 sm:flex"
               >
                 Report Transaction
@@ -218,103 +386,79 @@ export function WalletPage() {
             </div>
 
             <div className="flex w-full flex-col items-start gap-[8px]">
-              {tab === "Security" ? (
+              {list.error ? (
+                <div className="flex w-full flex-col items-center gap-3 py-8 text-center font-satoshi text-sm text-muted-foreground">
+                  <p>{list.error}</p>
+                  <button type="button" className="appOutlineBtn" onClick={() => setVersion((v) => v + 1)}>
+                    Try again
+                  </button>
+                </div>
+              ) : !list.items ? (
+                <div className="flex w-full justify-center py-8 text-primary">
+                  <Spinner className="size-6" />
+                </div>
+              ) : list.items.length === 0 ? (
                 <p className="w-full py-8 text-center font-satoshi text-sm text-muted-foreground">
-                  No security wallet transactions yet
+                  {tab === "Deposits" ? "No deposits yet" : "No transactions yet"}
                 </p>
-              ) : list.length === 0 ? (
-                <p className="w-full py-8 text-center font-satoshi text-sm text-muted-foreground">
-                  No {tab === "Deposit History" ? "deposit" : "withdrawal"}{" "}
-                  transactions yet
-                </p>
+              ) : tab === "Deposits" ? (
+                (deposits.items ?? []).map((d) => (
+                  <Row
+                    key={d.uuid}
+                    credit
+                    title="Deposit"
+                    subtitle={`${GATEWAY_LABEL[d.gateway] ?? d.gateway}${d.network ? ` · ${d.network}` : ""}`}
+                    reference={d.uuid}
+                    amount={d.credited ? signed(d.credited.amount) : formatMoney(d.requested)}
+                    status={DEPOSIT_STATUS[d.status]}
+                    date={longDate(d.created_at)}
+                    onOpen={() => setReceipt(depositReceipt(d))}
+                    action={
+                      d.checkout_url && isOpen(d) ? (
+                        <a
+                          href={d.checkout_url}
+                          onClick={(e) => e.stopPropagation()}
+                          className="font-satoshi text-[11px] font-medium text-primary hover:underline"
+                        >
+                          Continue payment
+                        </a>
+                      ) : undefined
+                    }
+                  />
+                ))
               ) : (
-                shown.map((tx) => {
-                  const st = STATUS[tx.status]
-                  const isDeposit = tab === "Deposit History"
-                  return (
-                    <div
-                      key={tx.id}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`${isDeposit ? "Deposit" : "Withdrawal"} +$${tx.amount.toFixed(2)} — view receipt`}
-                      onClick={() => setReceipt(tx)}
-                      onKeyDown={(e) => e.key === "Enter" && setReceipt(tx)}
-                      className="flex w-full shrink-0 cursor-pointer items-center justify-between rounded-[16px] border border-card-border p-[8px] shadow-[0px_4px_51.2px_0px_rgba(169,174,177,0.2)] transition-colors hover:bg-gray20/50"
-                    >
-                      <div className="flex min-w-0 flex-1 items-center gap-[8px]">
-                        <div className="flex size-[35px] shrink-0 items-center justify-center overflow-hidden rounded-[30px] bg-success-surface">
-                          <I_423511c className="size-[16px] rotate-90 text-success" />
-                        </div>
-                        <div className="flex min-w-0 flex-col items-start gap-[4px] leading-normal not-italic">
-                          <p className="w-full truncate font-satoshi text-[13px] font-medium text-foreground">
-                            {isDeposit ? "Deposit" : "Withdrawal"}
-                          </p>
-                          <p className="-mb-0.5 w-full truncate font-satoshi text-[11px] text-muted-foreground">
-                            {tx.method}
-                          </p>
-                          <span>
-                            <div className="flex items-center gap-2">
-                              <span>
-                                <span
-                                  className="font-satoshi text-[10px] whitespace-nowrap text-muted-foreground"
-                                  title={tx.txid}
-                                >
-                                  TXID: {tx.txid.slice(0, 11)}...
-                                </span>
-                              </span>
-                              <CopyButton text={tx.txid} />
-                            </div>
-                          </span>
-                        </div>
-                      </div>
-                      <div className="ml-2 flex flex-col items-end justify-center gap-[5px]">
-                        <p className="min-w-full text-right font-satoshi text-[14px] font-bold text-success">
-                          +${tx.amount.toFixed(2)}
-                        </p>
-                        <div className="flex w-full items-center justify-end gap-[4px]">
-                          <span
-                            className="size-[6px] shrink-0 rounded-full"
-                            style={{ backgroundColor: st.color }}
-                          ></span>
-                          <p
-                            className="font-satoshi text-[10px] font-medium whitespace-nowrap"
-                            style={{ color: st.color }}
-                          >
-                            {st.label}
-                          </p>
-                        </div>
-                        <p className="font-satoshi text-[10px] whitespace-nowrap text-muted-foreground">
-                          {longDate(tx.createdAt)}
-                        </p>
-                        <span className="flex items-center gap-0.5 font-satoshi text-[10px] font-medium text-primary">
-                          Receipt
-                          <I_fafc7c4 className="size-3" />
-                        </span>
-                      </div>
-                    </div>
-                  )
-                })
+                (entries.items ?? []).map((e) => (
+                  <Row
+                    key={e.id}
+                    credit={Number(e.amount.amount) > 0}
+                    title={ENTRY_LABEL[e.type] ?? e.type}
+                    subtitle={e.description ?? `Balance after: ${formatMoney(e.balance_after)}`}
+                    reference={e.reference}
+                    amount={signed(e.amount.amount)}
+                    date={longDate(e.created_at)}
+                    onOpen={() => setReceipt(entryReceipt(e))}
+                  />
+                ))
               )}
             </div>
-            {list.length > PREVIEW && tab !== "Security" && (
+            {list.items && list.hasMore && (
               <button
                 type="button"
-                onClick={() => setShowAll((s) => !s)}
-                className="flex items-center gap-[4px] text-primary transition-opacity hover:opacity-80"
+                disabled={list.loadingMore}
+                onClick={() => void list.loadMore()}
+                className="flex items-center gap-[4px] text-primary transition-opacity hover:opacity-80 disabled:opacity-50"
               >
                 <span className="font-satoshi text-[12px] font-medium whitespace-nowrap">
-                  {showAll ? "Show less" : "View all transaction"}
+                  {list.loadingMore ? "Loading…" : "Load more"}
                 </span>
-                <I_dbd8e5e
-                  className={`size-[16px] transition-transform ${showAll ? "rotate-180" : ""}`}
-                />
+                <I_dbd8e5e className="size-[16px]" />
               </button>
             )}
           </div>
         </div>
       </div>
       <AddFundsModal open={funds} onClose={() => setFunds(false)} />
-      <ReceiptModal tx={receipt} onClose={() => setReceipt(null)} />
+      <ReceiptModal receipt={receipt} onClose={() => setReceipt(null)} />
     </div>
   )
 }

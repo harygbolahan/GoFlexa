@@ -1,8 +1,27 @@
 import { Link, useLocation } from "react-router-dom"
 import { AuthLayout, AuthLogo } from "@/components/auth/AuthLayout"
 
+const VARIANTS = {
+  "/auth/password-reset-success": {
+    text: "You have successfully reset your password",
+    cta: "Login",
+    to: "/auth/sign-in",
+  },
+  "/auth/sign-up-success": {
+    text: "You have successfully created an account",
+    cta: "Open Marketplace",
+    to: "/marketplace",
+  },
+  "/auth/success": {
+    text: "Your email address is verified",
+    cta: "Continue",
+    to: "/home",
+  },
+} as const
+
 export function SuccessPage() {
-  const isReset = useLocation().pathname === "/auth/password-reset-success"
+  const { pathname } = useLocation()
+  const v = VARIANTS[pathname as keyof typeof VARIANTS] ?? VARIANTS["/auth/success"]
 
   return (
     <AuthLayout>
@@ -15,13 +34,11 @@ export function SuccessPage() {
         Success
       </h2>
       <p className="pt-2 text-center font-satoshi text-sm font-normal leading-none text-muted-foreground">
-        {isReset
-          ? "You have successfully reset your password"
-          : "You have successfully created an account"}
+        {v.text}
       </p>
-      <Link to={isReset ? "/auth/sign-in" : "/marketplace"}>
+      <Link to={v.to} replace>
         <button type="button" className="appBtn mt-6 w-full">
-          {isReset ? "Login" : "Open Marketplace"}
+          {v.cta}
         </button>
       </Link>
       <AuthLogo className="pt-20 2xl:pt-24" />

@@ -7,21 +7,22 @@ import { useApp } from "@/context/AppContext"
 import { Popover } from "@/components/app/Popover"
 import { ProfileMenu } from "@/components/app/ProfileMenu"
 import { NotificationPrompt } from "@/components/app/NotificationPrompt"
+import { VerifyEmailBanner } from "@/components/app/VerifyEmailBanner"
 import { BellOffIcon, CloseIcon } from "@/components/app/menuIcons"
 import {
-  AdsIcon,
+  // AdsIcon,
   BoostIcon,
-  EsimIcon,
-  GiftcardIcon,
+  // EsimIcon,
+  // GiftcardIcon,
   HomeIcon,
   LogoutIcon,
-  MarketplaceIcon,
+  // MarketplaceIcon,
   OrdersIcon,
-  PremiumIcon,
-  ProxyIcon,
+  // PremiumIcon,
+  // ProxyIcon,
   SimIcon,
   SmsIcon,
-  VirtualCardIcon,
+  // VirtualCardIcon,
   WalletIcon,
 } from "@/components/app/navIcons"
 import {
@@ -56,23 +57,23 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { to: "/home", label: "Home", Icon: HomeIcon },
-  { to: "/marketplace", label: "Marketplace", Icon: MarketplaceIcon },
+  // { to: "/marketplace", label: "Marketplace", Icon: MarketplaceIcon },
   { to: "/sms-service", label: "SMS Service", Icon: SmsIcon },
   { to: "/boost", label: "Boost", Icon: BoostIcon },
-  {
-    to: "/virtual-card",
-    label: "Virtual card",
-    Icon: VirtualCardIcon,
-    hot: true,
-  },
-  { to: "/giftcards", label: "Giftcard", Icon: GiftcardIcon },
-  { to: "/verification", label: "Premium", Icon: PremiumIcon },
-  { to: "/esim", label: "eSIM", Icon: EsimIcon },
-  { to: "/sim", label: "Sim", Icon: SimIcon },
-  { to: "/proxy", label: "Proxy", Icon: ProxyIcon },
+  // {
+  //   to: "/virtual-card",
+  //   label: "Virtual card",
+  //   Icon: VirtualCardIcon,
+  //   hot: true,
+  // },
+  // { to: "/giftcards", label: "Giftcard", Icon: GiftcardIcon },
+  // { to: "/verification", label: "Premium", Icon: PremiumIcon },
+  // { to: "/esim", label: "eSIM", Icon: EsimIcon },
+  { to: "/sim", label: "Data", Icon: SimIcon },
+  // { to: "/proxy", label: "Proxy", Icon: ProxyIcon },
   { to: "/account/wallet", label: "Wallet", Icon: WalletIcon },
   { to: "/my-purchase", label: "Orders", Icon: OrdersIcon, also: ["/orders"] },
-  { to: "/my-ads", label: "Ads", Icon: AdsIcon },
+  // { to: "/my-ads", label: "Ads", Icon: AdsIcon },
 ]
 
 const BOTTOM_NAV = [
@@ -221,7 +222,7 @@ function HeaderActions({
 
   const avatar = (
     <div className="relative">
-      <Link to={`/seller/${user.id}`}>
+      <Link to={`/seller/${user.uuid}`}>
         <img
           alt="avatar icon"
           width="40"
@@ -464,6 +465,7 @@ export function AppLayout({
               </div>
               <div className="sticky top-28 z-20 h-[calc(100vh-136px)] w-[1px] bg-border max-lg:hidden" />
               <main className="min-w-0 flex-1 lg:pl-2">
+                <VerifyEmailBanner />
                 <Outlet />
               </main>
             </div>
@@ -479,6 +481,9 @@ export function AppLayout({
             <main
               className={`min-h-screen bg-background lg:bg-secondary lg:pt-16 ${variant === "plain" ? "md:pt-14" : "pt-14"}`}
             >
+              <div className="acct-container 2xl:max-w-[1440px]">
+                <VerifyEmailBanner className="mx-0" />
+              </div>
               <Outlet />
             </main>
             {bottomNav}

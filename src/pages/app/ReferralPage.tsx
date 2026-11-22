@@ -13,15 +13,14 @@ const TABS = ["Pending", "Completed", "Cancel"] as const
 export function ReferralPage() {
   const { user } = useApp()
   const [tab, setTab] = useState<(typeof TABS)[number]>("Pending")
-  const link = `${window.location.host}/auth/sign-up?referralId=${user.id}`
+  const path = `/auth/sign-up?ref=${encodeURIComponent(user.referral_code)}`
+  const link = `${window.location.host}${path}`
   const copy = async () => {
-    await navigator.clipboard?.writeText(
-      `${window.location.origin}/auth/sign-up?referralId=${user.id}`
-    )
+    await navigator.clipboard?.writeText(`${window.location.origin}${path}`)
     toast.success("Referral link copied")
   }
   const share = async () => {
-    const url = `${window.location.origin}/auth/sign-up?referralId=${user.id}`
+    const url = `${window.location.origin}${path}`
     if (navigator.share)
       await navigator
         .share({ title: "Join me on GoFlexa", url })

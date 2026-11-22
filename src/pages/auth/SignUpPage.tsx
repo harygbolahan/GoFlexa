@@ -1,40 +1,81 @@
 import { useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { toast } from "react-toastify"
 import { AuthLayout, AuthLogo } from "@/components/auth/AuthLayout"
 import { AuthInput } from "@/components/auth/AuthInput"
 import { PhoneInput } from "@/components/auth/PhoneInput"
 import { PasswordRules } from "@/components/auth/PasswordRules"
 import { Spinner } from "@/components/auth/Spinner"
-import { mockAuthApi, DEMO_OTP } from "@/lib/mockAuth"
-import { isStrongPassword, isValidEmail } from "@/lib/validation"
-import { Link } from "react-router-dom"
+import { useAuth } from "@/context/AuthContext"
+import { errorMessage, fieldErrors } from "@/lib/api/client"
+import {
+  emailVerificationRequired,
+  loadPublicConfig,
+  phoneRequirement,
+  registrationOpen,
+  usePublicConfig,
+} from "@/lib/api/config"
+import { VERIFY_EMAIL_PATH } from "@/lib/authRedirect"
+import {
+  isStrongPassword,
+  isValidEmail,
+  normalizeUsername,
+  USERNAME_PATTERN,
+} from "@/lib/validation"
 
-type Errors = {
-  name?: string
-  email?: string
-  phone?: string
-  accept?: string
+type Field = "name" | "username" | "email" | "phone" | "password" | "confirm" | "accept"
+type Errors = Partial<Record<Field, string>>
+
+const STEP_ONE: Field[] = ["name", "username", "email", "phone"]
+
+/** Backend field → form field, for server-side validation errors. */
+const API_FIELDS: Record<string, Field> = {
+  full_name: "name",
+  username: "username",
+  email: "email",
+  phone: "phone",
+  password: "password",
+  password_confirmation: "confirm",
 }
 
 export function SignUpPage() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const ref = (params.get("ref") ?? params.get("referralId") ?? "").trim().slice(0, 16)
+  const { register } = useAuth()
+  const config = usePublicConfig()
+  const phoneMode = phoneRequirement(config)
+
   const [step, setStep] = useState<1 | 2>(1)
   const [name, setName] = useState("")
+  const [username, setUsername] = useState("")
   const [email, setEmail] = useState("")
   const [phone, setPhone] = useState("234")
   const [dialCode, setDialCode] = useState("234")
   const [password, setPassword] = useState("")
+  const [confirm, setConfirm] = useState("")
   const [accept, setAccept] = useState(false)
   const [errors, setErrors] = useState<Errors>({})
   const [loading, setLoading] = useState(false)
 
-  const goNext = () => {
+  const hasPhone = phone.length > dialCode.length
+
+  const validateStepOne = (): Errors => {
     const next: Errors = {}
-    if (!name.trim()) next.name = "Full name is required"
+    if (name.trim().length < 2) next.name = "Full name is required"
+    if (!username) next.username = "Username is required"
+    else if (!USERNAME_PATTERN.test(username))
+      next.username = "3–30 characters: lowercase letters, numbers and underscores"
     if (!email.trim()) next.email = "Email address is required"
     else if (!isValidEmail(email)) next.email = "Enter a valid email address"
-    if (phone.length - dialCode.length < 6) next.phone = "Invalid input"
+    if (phoneMode === "required" && !hasPhone) next.phone = "Phone number is required"
+    else if (phoneMode !== "hidden" && hasPhone && (phone.length - dialCode.length < 6 || phone.length > 15))
+      next.phone = "Enter a valid phone number"
+    return next
+  }
+
+  const goNext = () => {
+    const next = validateStepOne()
     setErrors(next)
     if (!Object.keys(next).length) setStep(2)
   }
@@ -44,26 +85,58 @@ export function SignUpPage() {
     if (step === 1) return goNext()
 
     const next: Errors = {}
+    if (!isStrongPassword(password)) next.password = "Password does not meet the requirements"
+    if (confirm !== password) next.confirm = "Passwords do not match"
     if (!accept) next.accept = "Must accept our privacy policy"
     setErrors(next)
-    if (Object.keys(next).length || !isStrongPassword(password)) return
+    if (Object.keys(next).length) return
 
     setLoading(true)
     try {
-      await mockAuthApi.signUp({
-        name,
+      const user = await register({
+        full_name: name.trim(),
+        username,
         email: email.trim(),
-        phoneNumber: `+${phone}`,
         password,
+        password_confirmation: confirm,
+        phone: phoneMode !== "hidden" && hasPhone ? `+${phone}` : undefined,
+        ref: ref || undefined,
       })
-      toast.success("Verification code sent to your email")
-      toast.info(`Demo mode: use code ${DEMO_OTP}`)
-      navigate("/auth/enter-otp", { state: { email: email.trim() } })
+      const cfg = config ?? (await loadPublicConfig().catch(() => null))
+      if (!user.email_verified && emailVerificationRequired(cfg)) {
+        // Registration already emailed the first code.
+        toast.success("Account created. We sent a code to your email.")
+        navigate(VERIFY_EMAIL_PATH, { replace: true, state: { signUp: true } })
+      } else {
+        navigate("/auth/sign-up-success", { replace: true })
+      }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Something went wrong")
+      const fields = fieldErrors(err, API_FIELDS)
+      if (!fields) return void toast.error(errorMessage(err))
+      setErrors(fields)
+      if (STEP_ONE.some((f) => fields[f])) setStep(1)
     } finally {
       setLoading(false)
     }
+  }
+
+  if (config && !registrationOpen(config)) {
+    return (
+      <AuthLayout>
+        <h2 className="text-center font-clash text-[28px] font-semibold leading-none tracking-[-0.28px] text-foreground">
+          Registration is closed
+        </h2>
+        <p className="pt-2 text-center font-satoshi text-sm text-muted-foreground">
+          We aren&apos;t accepting new accounts right now. Please check back later.
+        </p>
+        <Link to="/auth/sign-in">
+          <button type="button" className="appBtn mt-6 w-full">
+            Sign in instead
+          </button>
+        </Link>
+        <AuthLogo className="pt-20 2xl:pt-24" />
+      </AuthLayout>
+    )
   }
 
   return (
@@ -87,6 +160,7 @@ export function SignUpPage() {
                 label="Legal Full name (First and Last name)"
                 type="text"
                 name="name"
+                autoComplete="name"
                 placeholder="Type your full name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -96,28 +170,50 @@ export function SignUpPage() {
                 e.g Samuel Dave, not &quot;Sam&quot;
               </p>
             </div>
+            <div>
+              <AuthInput
+                label="Username"
+                type="text"
+                name="username"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={30}
+                placeholder="Choose a username"
+                value={username}
+                onChange={(e) => setUsername(normalizeUsername(e.target.value))}
+                error={errors.username}
+              />
+              <p className="mt-1.5 ml-5 text-xs text-muted-foreground">
+                Lowercase letters, numbers and underscores
+              </p>
+            </div>
             <AuthInput
               label="Email address"
               type="email"
               name="email"
+              autoComplete="email"
               placeholder="Type your Email address"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               error={errors.email}
             />
-            <PhoneInput
-              value={phone}
-              onChange={(v, dc) => {
-                setPhone(v)
-                setDialCode(dc)
-              }}
-              error={errors.phone}
-            />
-            <button
-              type="button"
-              onClick={goNext}
-              className="appBtn w-full"
-            >
+            {phoneMode !== "hidden" && (
+              <div>
+                <PhoneInput
+                  value={phone}
+                  onChange={(v, dc) => {
+                    setPhone(v)
+                    setDialCode(dc)
+                  }}
+                  error={errors.phone}
+                />
+                {phoneMode === "optional" && (
+                  <p className="mt-1.5 ml-5 text-xs text-muted-foreground">Optional</p>
+                )}
+              </div>
+            )}
+            <button type="button" onClick={goNext} className="appBtn w-full">
               Continue
             </button>
           </div>
@@ -130,12 +226,24 @@ export function SignUpPage() {
                 label="Password"
                 type="password"
                 name="password"
+                autoComplete="new-password"
                 placeholder="Type your Password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                error={errors.password}
               />
               <PasswordRules password={password} />
             </div>
+            <AuthInput
+              label="Confirm password"
+              type="password"
+              name="password_confirmation"
+              autoComplete="new-password"
+              placeholder="Type your Password again"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              error={errors.confirm}
+            />
             <div className="col-span-full flex flex-col">
               <div className="flex items-center">
                 <input
@@ -162,16 +270,27 @@ export function SignUpPage() {
                 </span>
               )}
             </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="appBtn w-full"
-            >
-              {loading ? <Spinner /> : "Continue"}
-            </button>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="appOutlineBtn w-1/3"
+              >
+                Back
+              </button>
+              <button type="submit" disabled={loading} className="appBtn w-full">
+                {loading ? <Spinner /> : "Create account"}
+              </button>
+            </div>
           </div>
         )}
       </form>
+      <p className="text-center text-sm text-muted-foreground">
+        Already have an account?{" "}
+        <Link className="font-medium text-[#2870C5]" to="/auth/sign-in">
+          Sign in
+        </Link>
+      </p>
       <AuthLogo />
     </AuthLayout>
   )

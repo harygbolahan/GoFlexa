@@ -1,36 +1,53 @@
 import { useState } from "react"
-import { Link, useNavigate } from "react-router-dom"
+import { Link, useLocation, useNavigate } from "react-router-dom"
 import { toast } from "react-toastify"
 import { AuthLayout, AuthLogo } from "@/components/auth/AuthLayout"
 import { AuthInput } from "@/components/auth/AuthInput"
 import { Spinner } from "@/components/auth/Spinner"
 import { useAuth } from "@/context/AuthContext"
-import { isValidEmail } from "@/lib/validation"
+import { errorMessage, fieldErrors } from "@/lib/api/client"
+import { pathAfterSignIn, VERIFY_EMAIL_PATH, type FromState } from "@/lib/authRedirect"
+
+type Errors = { identifier?: string; password?: string }
 
 export function SignInPage() {
   const navigate = useNavigate()
+  const from = (useLocation().state as FromState)?.from
   const { signIn } = useAuth()
-  const [email, setEmail] = useState("")
+  const [identifier, setIdentifier] = useState("")
   const [password, setPassword] = useState("")
   const [loading, setLoading] = useState(false)
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
+  const [errors, setErrors] = useState<Errors>({})
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    const next: typeof errors = {}
-    if (!email.trim()) next.email = "Email address is required"
-    else if (!isValidEmail(email)) next.email = "Enter a valid email address"
-    if (password.length < 8) next.password = "Minimum password length is 8"
+    const next: Errors = {}
+    if (!identifier.trim()) next.identifier = "Enter your email address or username"
+    if (!password) next.password = "Password is required"
     setErrors(next)
     if (Object.keys(next).length) return
 
     setLoading(true)
     try {
-      await signIn(email.trim(), password)
-      toast.success("Logged in successfully")
-      navigate("/home", { replace: true })
+      const result = await signIn(identifier.trim(), password)
+      if ("challenge" in result) {
+        navigate("/auth/two-factor", {
+          replace: true,
+          state: { ticket: result.challenge.ticket, from },
+        })
+        return
+      }
+      const path = await pathAfterSignIn(result.user, from)
+      if (path === VERIFY_EMAIL_PATH) {
+        navigate(path, { replace: true, state: { send: true, from } })
+      } else {
+        toast.success("Logged in successfully")
+        navigate(path, { replace: true })
+      }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Something went wrong")
+      const fields = fieldErrors(err, { identifier: "identifier", password: "password" })
+      if (fields) setErrors(fields)
+      else toast.error(errorMessage(err))
     } finally {
       setLoading(false)
     }
@@ -53,18 +70,22 @@ export function SignInPage() {
         className="w-full space-y-3 py-4 lg:space-y-4 2xl:space-y-5 2xl:py-5"
       >
         <AuthInput
-          label="Email address"
-          type="email"
-          name="email"
-          placeholder="Type your Email address"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          error={errors.email}
+          label="Email or username"
+          type="text"
+          name="identifier"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="Type your Email address or username"
+          value={identifier}
+          onChange={(e) => setIdentifier(e.target.value)}
+          error={errors.identifier}
         />
         <AuthInput
           label="Password"
           type="password"
           name="password"
+          autoComplete="current-password"
           placeholder="Type your Password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}

@@ -2,28 +2,43 @@ import { BrandLogo } from "@/components/BrandLogo"
 import { Dialog } from "radix-ui"
 import { toast } from "react-toastify"
 import { I_18edf81, I_b9be46a, I_e414c2b } from "@/components/icons/gen"
-import type { WalletTx } from "@/context/AppContext"
-import { shortDate } from "@/mock/helpers"
+import { usePublicConfig } from "@/lib/api/config"
+
+/** What the receipt card shows; the wallet page builds it from a deposit or a transaction. */
+export interface Receipt {
+  /** Signed and formatted, e.g. "+$10.00". */
+  amount: string
+  /** Under the amount, e.g. "Wallet deposit". */
+  subtitle: string
+  rows: [string, string][]
+  /** Used in the downloaded file's name. */
+  reference: string
+}
 
 interface ReceiptModalProps {
-  tx: WalletTx | null
+  receipt: Receipt | null
   onClose: () => void
 }
 
-/** Branded deposit receipt (orange card with dashed rows, Share / Download). */
-export function ReceiptModal({ tx, onClose }: ReceiptModalProps) {
-  if (!tx) return null
+interface BrandConfig {
+  name?: string
+  support_email?: string | null
+  support_telegram?: string | null
+}
 
-  const rows: [string, string][] = [
-    ["Deposited to", "USD wallet"],
-    ["Method", tx.method],
-    ["Status", tx.status[0].toUpperCase() + tx.status.slice(1)],
-    ["Date", shortDate(tx.createdAt)],
-    ["Transaction ID", tx.txid],
-  ]
+/** Branded receipt (orange card with dashed rows, Share / Download). */
+export function ReceiptModal({ receipt, onClose }: ReceiptModalProps) {
+  const config = usePublicConfig()
+  if (!receipt) return null
+
+  const brand = (config?.brand ?? {}) as BrandConfig
+  const brandName = brand.name ?? "GoFlexa"
+  const supportEmail = brand.support_email ?? "help@goflexa.co"
+  const supportTelegram = brand.support_telegram ?? "@goflexa"
+  const { rows } = receipt
 
   const text =
-    `GoFlexa receipt\nAmount: +$${tx.amount.toFixed(2)}\n` +
+    `${brandName} receipt\nAmount: ${receipt.amount}\n` +
     rows.map(([k, v]) => `${k}: ${v}`).join("\n")
 
   return (
@@ -56,16 +71,16 @@ export function ReceiptModal({ tx, onClose }: ReceiptModalProps) {
                       Amount
                     </p>
                     <div className="flex flex-col items-center gap-0.5">
-                      <p className="text-xl font-bold text-[#1a1a1a]">+${tx.amount.toFixed(2)}</p>
-                      <p className="text-[10px] font-medium text-[#1f2228]">Wallet deposit</p>
+                      <p className="text-xl font-bold text-[#1a1a1a]">{receipt.amount}</p>
+                      <p className="text-[10px] font-medium text-[#1f2228]">{receipt.subtitle}</p>
                     </div>
                   </div>
                   <div className="flex w-full flex-col gap-3">
                     {rows.map(([k, v], i) => (
                       <div key={k} className="flex flex-col gap-3">
                         <div className="flex items-center justify-between gap-3 text-[10px]">
-                          <span className="text-[#667085]">{k}</span>
-                          <span className="text-right font-medium text-[#1f2228]">{v}</span>
+                          <span className="shrink-0 text-[#667085]">{k}</span>
+                          <span className="text-right font-medium break-all text-[#1f2228]">{v}</span>
                         </div>
                         {i < rows.length - 1 && (
                           <div className="h-px w-full border-t border-dashed border-[#e5e7eb]"></div>
@@ -76,7 +91,7 @@ export function ReceiptModal({ tx, onClose }: ReceiptModalProps) {
                 </div>
                 <p className="w-[240px] text-center text-[9px] leading-snug font-medium text-white">
                   Issues with this transaction? Contact{" "}
-                  <span className="underline">help@goflexa.co</span> or Telegram @goflexa
+                  <span className="underline">{supportEmail}</span> or Telegram {supportTelegram}
                 </p>
               </div>
             </div>
@@ -85,7 +100,7 @@ export function ReceiptModal({ tx, onClose }: ReceiptModalProps) {
                 type="button"
                 onClick={async () => {
                   if (navigator.share) {
-                    await navigator.share({ title: "GoFlexa receipt", text }).catch(() => {})
+                    await navigator.share({ title: `${brandName} receipt`, text }).catch(() => {})
                   } else {
                     await navigator.clipboard?.writeText(text)
                     toast.success("Receipt copied to clipboard")
@@ -102,7 +117,7 @@ export function ReceiptModal({ tx, onClose }: ReceiptModalProps) {
                   const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }))
                   const a = document.createElement("a")
                   a.href = url
-                  a.download = `receipt-${tx.txid.slice(0, 8)}.txt`
+                  a.download = `receipt-${receipt.reference.slice(0, 12)}.txt`
                   a.click()
                   URL.revokeObjectURL(url)
                 }}
