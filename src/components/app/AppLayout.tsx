@@ -4,6 +4,7 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router-dom"
 import { toast } from "react-toastify"
 import { useAuth } from "@/context/AuthContext"
 import { useApp } from "@/context/AppContext"
+import { serviceState, usePublicConfig, type SoonService } from "@/lib/api/config"
 import { Popover } from "@/components/app/Popover"
 import { ProfileMenu } from "@/components/app/ProfileMenu"
 import { NotificationPrompt } from "@/components/app/NotificationPrompt"
@@ -12,14 +13,14 @@ import { BellOffIcon, CloseIcon } from "@/components/app/menuIcons"
 import {
   // AdsIcon,
   BoostIcon,
-  // EsimIcon,
-  // GiftcardIcon,
+  EsimIcon,
+  GiftcardIcon,
   HomeIcon,
   LogoutIcon,
   // MarketplaceIcon,
   OrdersIcon,
   // PremiumIcon,
-  // ProxyIcon,
+  ProxyIcon,
   SimIcon,
   SmsIcon,
   // VirtualCardIcon,
@@ -53,6 +54,8 @@ interface NavItem {
   hot?: boolean
   /** Extra paths that should highlight this item. */
   also?: string[]
+  /** Hidden when switched off; a "Soon" badge while coming soon. */
+  service?: SoonService
 }
 
 const NAV: NavItem[] = [
@@ -66,11 +69,11 @@ const NAV: NavItem[] = [
   //   Icon: VirtualCardIcon,
   //   hot: true,
   // },
-  // { to: "/giftcards", label: "Giftcard", Icon: GiftcardIcon },
   // { to: "/verification", label: "Premium", Icon: PremiumIcon },
-  // { to: "/esim", label: "eSIM", Icon: EsimIcon },
   { to: "/sim", label: "Data", Icon: SimIcon },
-  // { to: "/proxy", label: "Proxy", Icon: ProxyIcon },
+  { to: "/esim", label: "eSIM", Icon: EsimIcon, also: ["/esim/compatibility"], service: "esim" },
+  { to: "/proxy", label: "Proxy", Icon: ProxyIcon, service: "proxy" },
+  { to: "/giftcards", label: "Giftcard", Icon: GiftcardIcon, service: "giftcards" },
   { to: "/account/wallet", label: "Wallet", Icon: WalletIcon },
   { to: "/my-purchase", label: "Orders", Icon: OrdersIcon, also: ["/orders"] },
   // { to: "/my-ads", label: "Ads", Icon: AdsIcon },
@@ -304,6 +307,7 @@ export function AppLayout({
 }) {
   const sidebar = variant === "sidebar"
   const { pathname } = useLocation()
+  const config = usePublicConfig()
   const navigate = useNavigate()
   const { signOut } = useAuth()
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -413,6 +417,8 @@ export function AppLayout({
               <div className="sticky top-28 z-20 flex h-fit w-[22%] shrink-0 flex-col items-start overflow-y-auto bg-background p-4 max-lg:hidden">
                 <div className="flex w-full flex-col items-start">
                   {NAV.map((item) => {
+                    const state = item.service ? serviceState(config, item.service) : "live"
+                    if (state === "off") return null
                     const active = isActive(pathname, item)
                     return (
                       <Link
@@ -430,6 +436,15 @@ export function AppLayout({
                             {item.label}
                           </span>
                         </span>
+                        {state === "soon" && (
+                          <span
+                            className={`rounded-full px-2 py-0.5 font-satoshi text-[10px] leading-none font-bold tracking-wide uppercase ${
+                              active ? "bg-white/20 text-white" : "bg-primary/10 text-primary"
+                            }`}
+                          >
+                            Soon
+                          </span>
+                        )}
                         {item.hot && (
                           <span className="inline-flex items-center gap-0.5 rounded-[2px] bg-primary px-1 py-0.5 font-satoshi text-[8px] leading-none font-bold tracking-tight text-primary-foreground uppercase">
                             <svg

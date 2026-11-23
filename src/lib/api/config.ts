@@ -19,6 +19,12 @@ export interface PublicConfig {
     esim?: boolean
     logs?: boolean
     funding?: boolean
+    proxy?: boolean
+    giftcards?: boolean
+    /** On = the service shows a coming-soon page and can't be bought. */
+    esim_coming_soon?: boolean
+    proxy_coming_soon?: boolean
+    giftcards_coming_soon?: boolean
   }
   data?: {
     /** Refuse a number whose prefix belongs to another network (off = ported numbers allowed). */
@@ -73,6 +79,21 @@ export const phoneRequirement = (c: PublicConfig | null) => c?.auth?.phone_requi
 export const emailVerificationRequired = (c: PublicConfig | null) =>
   c?.auth?.require_email_verification ?? true
 export const registrationOpen = (c: PublicConfig | null) => c?.features?.registration_open ?? true
+
+/** Services that have a coming-soon switch (features.{service}_coming_soon). */
+export type SoonService = "esim" | "proxy" | "giftcards"
+
+/**
+ * off = switched off (hidden), soon = coming-soon page, live = the shop.
+ * Until /config loads, a service with a coming-soon switch counts as soon
+ * (the backend default), so the mock shop never flashes.
+ */
+export type ServiceState = "off" | "soon" | "live"
+
+export function serviceState(c: PublicConfig | null, service: SoonService): ServiceState {
+  if (c?.features?.[service] === false) return "off"
+  return c?.features?.[`${service}_coming_soon`] === false ? "live" : "soon"
+}
 
 /** A Telegram setting as a link: accepts https://t.me/x, t.me/x, @x or x. */
 export function telegramLink(value: string | null | undefined): string | null {

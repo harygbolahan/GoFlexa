@@ -12,7 +12,15 @@ import { PromoSlider, type PromoSlide } from "@/components/app/home/PromoSlider"
 import { AddFundsModal } from "@/components/app/wallet/AddFundsModal"
 import { Spinner } from "@/components/auth/Spinner"
 import { useApp } from "@/context/AppContext"
-import { telegramHandle, telegramLink, usePublicConfig, type PublicConfig } from "@/lib/api/config"
+import {
+  serviceState,
+  telegramHandle,
+  telegramLink,
+  usePublicConfig,
+  type PublicConfig,
+  type SoonService,
+} from "@/lib/api/config"
+import { SOON_CONTENT } from "@/pages/app/soon/services"
 import { ordersApi, ORDER_STATUS_LABEL, VERTICAL_LABEL, type Order } from "@/lib/api/orders"
 import { formatMoney } from "@/lib/api/wallet"
 import { shortDate } from "@/mock/helpers"
@@ -48,6 +56,10 @@ const SERVICES: {
     Icon: I_0f2345a,
   },
 ]
+
+/** Services with a coming-soon switch, shown after the live ones. */
+const SOON_TILES: SoonService[] = ["esim", "proxy", "giftcards"]
+const SOON_PATH: Record<SoonService, string> = { esim: "/esim", proxy: "/proxy", giftcards: "/giftcards" }
 
 const STATUS_COLOR: Record<Order["status"], string> = {
   pending: "text-warning",
@@ -93,7 +105,15 @@ export function HomePage() {
 
   const firstName = user.full_name.split(" ")[0] || user.username
   // Until /config loads, show everything rather than flash an empty grid.
-  const services = SERVICES.filter((s) => config?.features?.[s.feature] !== false)
+  const services = [
+    ...SERVICES.filter((s) => config?.features?.[s.feature] !== false).map((s) => ({ ...s, soon: false })),
+    ...SOON_TILES.flatMap((service) => {
+      const state = serviceState(config, service)
+      if (state === "off") return []
+      const c = SOON_CONTENT[service]
+      return [{ to: SOON_PATH[service], title: c.navLabel, text: c.tileText, Icon: c.Icon, soon: state === "soon" }]
+    }),
+  ]
   const waiting = (orders ?? []).filter((o) => o.vertical === "numbers" && (o.status === "active" || o.status === "pending"))
   const recent = (orders ?? []).slice(0, 5)
 
@@ -182,12 +202,17 @@ export function HomePage() {
           </p>
         ) : (
           <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-            {services.map(({ to, title, text, Icon }) => (
+            {services.map(({ to, title, text, Icon, soon }) => (
               <Link
                 key={to}
                 to={to}
-                className="flex flex-col items-center gap-2 rounded-2xl border border-card-border bg-background px-2 py-4 text-center shadow-[0px_4px_51.2px_0px_rgba(169,174,177,0.2)] transition-colors hover:border-primary/50 sm:items-start sm:p-4 sm:text-left"
+                className="relative flex flex-col items-center gap-2 rounded-2xl border border-card-border bg-background px-2 py-4 text-center shadow-[0px_4px_51.2px_0px_rgba(169,174,177,0.2)] transition-colors hover:border-primary/50 sm:items-start sm:p-4 sm:text-left"
               >
+                {soon && (
+                  <span className="absolute top-2 right-2 rounded-full bg-primary/10 px-1.5 py-0.5 font-satoshi text-[9px] leading-none font-bold tracking-wide text-primary uppercase sm:top-3 sm:right-3 sm:text-[10px]">
+                    Soon
+                  </span>
+                )}
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent sm:size-11">
                   <Icon className="size-5 text-primary" />
                 </span>

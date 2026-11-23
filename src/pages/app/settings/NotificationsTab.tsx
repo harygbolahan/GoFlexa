@@ -89,7 +89,7 @@ export function NotificationsTab() {
               {CHANNEL_LABELS[c]}
             </span>
           ))}
-          {prefs.events.map(({ event, label }) => (
+          {prefs.events.filter((e) => !e.staff).map(({ event, label }) => (
             <Row
               key={event}
               label={label}

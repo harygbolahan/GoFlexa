@@ -6,7 +6,8 @@ export type NotificationChannel = "database" | "mail" | "telegram"
 export interface NotificationPreferences {
   channels: NotificationChannel[]
   telegram_linked: boolean
-  events: { event: string; label: string }[]
+  /** `staff` events (staff alerts) are managed in the admin console, not here. */
+  events: { event: string; label: string; staff?: boolean }[]
   /** event => channel => enabled */
   preferences: Record<string, Record<NotificationChannel, boolean>>
 }

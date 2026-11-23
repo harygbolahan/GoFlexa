@@ -45,6 +45,7 @@ import { EsimPage } from "@/pages/app/EsimPage"
 import { EsimCompatibilityPage } from "@/pages/app/EsimCompatibilityPage"
 import { SimPage } from "@/pages/app/SimPage"
 import { ProxyPage } from "@/pages/app/ProxyPage"
+import { ServiceGate } from "@/pages/app/soon/ServiceGate"
 import { WalletPage } from "@/pages/app/WalletPage"
 import { OrdersPage } from "@/pages/app/OrdersPage"
 import { AdsPage } from "@/pages/app/AdsPage"
@@ -191,12 +192,40 @@ export function App() {
                   <Route path="/sms-service" element={<SmsServicePage />} />
                   <Route path="/boost" element={<BoostPage />} />
                   <Route path="/virtual-card" element={<VirtualCardPage />} />
-                  <Route path="/giftcards" element={<GiftcardsPage />} />
+                  <Route
+                    path="/giftcards"
+                    element={
+                      <ServiceGate service="giftcards">
+                        <GiftcardsPage />
+                      </ServiceGate>
+                    }
+                  />
                   <Route path="/verification" element={<PremiumPage />} />
-                  <Route path="/esim" element={<EsimPage />} />
-                  <Route path="/esim/compatibility" element={<EsimCompatibilityPage />} />
+                  <Route
+                    path="/esim"
+                    element={
+                      <ServiceGate service="esim">
+                        <EsimPage />
+                      </ServiceGate>
+                    }
+                  />
+                  <Route
+                    path="/esim/compatibility"
+                    element={
+                      <ServiceGate service="esim" allowWhileSoon>
+                        <EsimCompatibilityPage />
+                      </ServiceGate>
+                    }
+                  />
                   <Route path="/sim" element={<SimPage />} />
-                  <Route path="/proxy" element={<ProxyPage />} />
+                  <Route
+                    path="/proxy"
+                    element={
+                      <ServiceGate service="proxy">
+                        <ProxyPage />
+                      </ServiceGate>
+                    }
+                  />
                   <Route path="/account/wallet" element={<WalletPage />} />
                   <Route path="/my-ads" element={<AdsPage />} />
                   <Route path="/referral" element={<ReferralPage />} />
