@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { toast } from "react-toastify"
 import { Spinner } from "@/components/auth/Spinner"
-import { accountsApi, type AccountCredential, type AccountOrder } from "@/lib/api/accounts"
+import { accountsApi, type AccountCredential, type AccountOrder, type CredentialClaim } from "@/lib/api/accounts"
 import { errorMessage, fieldErrors } from "@/lib/api/client"
 import { ORDER_STATUS_LABEL } from "@/lib/api/orders"
 import { formatMoney } from "@/lib/api/wallet"
@@ -13,6 +13,34 @@ const CREDENTIAL_STATUS: Record<AccountCredential["status"], { label: string; cl
   reported: { label: "Reported", className: "bg-warning-surface text-warning" },
   replaced: { label: "Replaced", className: "bg-info-surface text-info" },
   refunded: { label: "Refunded", className: "bg-info-surface text-info" },
+}
+
+const CLAIM_HEADLINE: Record<CredentialClaim["status"], string> = {
+  open: "Reported. Our team is reviewing it.",
+  supplier_pending: "Reported. We've asked the supplier and will update you.",
+  replaced: "Your report was accepted and the account replaced.",
+  refunded: "Your report was accepted and this account refunded to your wallet.",
+  rejected: "Your report was declined.",
+}
+
+/** Where a report on this account stands, and what our team said. */
+function ClaimNote({ claim }: { claim?: CredentialClaim | null }) {
+  if (!claim) return null
+  const tone =
+    claim.status === "rejected"
+      ? "bg-destructive/10 text-destructive"
+      : claim.status === "open" || claim.status === "supplier_pending"
+        ? "bg-warning-surface text-warning"
+        : "bg-info-surface text-info"
+  return (
+    <div className={`rounded-lg px-3 py-2 text-xs ${tone}`}>
+      <p className="font-medium">{CLAIM_HEADLINE[claim.status]}</p>
+      {claim.message && <p className="mt-1 whitespace-pre-line text-foreground">{claim.message}</p>}
+      {claim.status === "rejected" && (
+        <p className="mt-1 text-muted-foreground">Still not working? You can report it again while the warranty lasts.</p>
+      )}
+    </div>
+  )
 }
 
 function copy(text: string, what: string) {
@@ -122,9 +150,7 @@ export function AccountOrderDetail({ order, onChange }: Props) {
                     {c.status === "replaced" ? "This account was replaced; see the replacement in this order." : "This account was refunded."}
                   </p>
                 )}
-                {c.status === "reported" && (
-                  <p className="text-xs text-warning">Reported. Our team is reviewing it.</p>
-                )}
+                <ClaimNote claim={c.claim} />
                 {c.can_report &&
                   (reporting === c.id ? (
                     <div className="flex flex-col gap-2">

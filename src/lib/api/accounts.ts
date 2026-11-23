@@ -3,6 +3,17 @@ import type { Order } from "@/lib/api/orders"
 
 export type CredentialStatus = "delivered" | "reported" | "replaced" | "refunded"
 
+export type ClaimStatus = "open" | "supplier_pending" | "replaced" | "refunded" | "rejected"
+
+/** The latest report on an account and our team's answer. */
+export interface CredentialClaim {
+  status: ClaimStatus
+  /** Our team's message, once the report is settled. */
+  message: string | null
+  reported_at: string
+  resolved_at: string | null
+}
+
 /** One delivered account. `raw` and `fields` only while it's usable (delivered or reported). */
 export interface AccountCredential {
   id: number
@@ -12,6 +23,8 @@ export interface AccountCredential {
   replaced_by: number | null
   /** Delivered, and the order is still under warranty. */
   can_report: boolean
+  /** Null when it was never reported. */
+  claim?: CredentialClaim | null
   raw?: string
   fields?: { label: string; value: string }[]
 }
