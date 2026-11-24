@@ -1,4 +1,4 @@
-import { api } from "@/lib/api/client"
+import { api, apiPage } from "@/lib/api/client"
 
 export type NotificationChannel = "database" | "mail" | "telegram"
 
@@ -28,7 +28,38 @@ export interface TelegramLinkCode {
   expires_at: string
 }
 
+/** GET /notifications: one in-app notification. */
+export interface AppNotification {
+  id: string
+  event: string
+  title: string
+  body: string
+  /** Links: order (uuid), ticket (uuid), deposit (uuid)… */
+  data: { order?: string; ticket?: string; deposit?: string; [key: string]: unknown }
+  read_at: string | null
+  created_at: string
+}
+
+/** Where a notification leads in the app, if anywhere. */
+export function notificationLink(n: AppNotification): string | null {
+  if (typeof n.data.ticket === "string") return `/account/support?ticket=${n.data.ticket}`
+  if (typeof n.data.order === "string") return `/my-purchase?order=${n.data.order}`
+  if (typeof n.data.deposit === "string") return "/account/wallet"
+  if (n.event === "new_login") return "/account/settings?tab=security"
+  return null
+}
+
 export const notificationsApi = {
+  /** Newest first; meta.unread is the unread count across all pages. */
+  list: async (perPage = 20) => {
+    const { data, meta } = await apiPage<AppNotification>("/notifications", { query: { per_page: perPage } })
+    return { items: data, unread: Number(meta.unread ?? 0) }
+  },
+
+  /** Marks these (or all, when no ids) as read; returns the unread count left. */
+  markRead: (ids?: string[]) =>
+    api<{ unread: number }>("/notifications/read", { method: "POST", body: ids ? { ids } : {} }),
+
   preferences: () => api<NotificationPreferences>("/notifications/preferences"),
 
   /** Only the event/channel pairs sent change; returns the full matrix. */

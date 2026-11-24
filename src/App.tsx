@@ -6,11 +6,12 @@ import {
   Navigate,
   Outlet,
   useLocation,
+  useParams,
 } from "react-router-dom"
 import { ToastContainer } from "react-toastify"
 import "react-toastify/dist/ReactToastify.css"
 import { AppProvider } from "@/context/AppContext"
-import { AuthProvider } from "@/context/AuthContext"
+import { AuthProvider, useAuth } from "@/context/AuthContext"
 import { Protected, PublicOnly } from "@/components/auth/SessionGate"
 import { MobileAppModal } from "@/components/MobileAppModal"
 import { LandingHeader } from "@/pages/landing/LandingHeader"
@@ -44,6 +45,7 @@ import { PremiumPage } from "@/pages/app/PremiumPage"
 import { EsimPage } from "@/pages/app/EsimPage"
 import { EsimCompatibilityPage } from "@/pages/app/EsimCompatibilityPage"
 import { SimPage } from "@/pages/app/SimPage"
+import { LogsPage } from "@/pages/app/LogsPage"
 import { ProxyPage } from "@/pages/app/ProxyPage"
 import { ServiceGate } from "@/pages/app/soon/ServiceGate"
 import { WalletPage } from "@/pages/app/WalletPage"
@@ -55,6 +57,10 @@ import { SellPage } from "@/pages/app/SellPage"
 import { ReferralPage } from "@/pages/app/ReferralPage"
 import { SettingsPage } from "@/pages/app/SettingsPage"
 import { SupportPage } from "@/pages/app/SupportPage"
+import { ProfilePage } from "@/pages/app/ProfilePage"
+import { DeveloperPage } from "@/pages/app/DeveloperPage"
+import { UpgradePage } from "@/pages/app/UpgradePage"
+import { DevelopersPage } from "@/pages/developers/DevelopersPage"
 import { SellerPage } from "@/pages/app/SellerPage"
 import { BecomeMerchantContent } from "@/pages/landing/BecomeMerchantContent"
 import { PrivacyContent } from "@/pages/landing/PrivacyContent"
@@ -130,6 +136,20 @@ function PrivacyPage() {
   return <SiteShell active={null}>{() => <PrivacyContent />}</SiteShell>
 }
 
+/** A redirect that keeps the query string (e.g. ?tab=security, ?order=…). */
+function Redirect({ to }: { to: string }) {
+  const { search } = useLocation()
+  return <Navigate to={to + search} replace />
+}
+
+/** Your own seller link from the old template goes to your profile; others stay on the marketplace mock. */
+function SellerRoute() {
+  const { id } = useParams()
+  const { user } = useAuth()
+  if (user && id === user.uuid) return <Navigate to="/account" replace />
+  return <SellerPage />
+}
+
 /** Marks <html> as `app-v3` while the dashboard / auth screens are mounted (see index.css). */
 function V3Scope() {
   useLayoutEffect(() => {
@@ -153,6 +173,8 @@ export function App() {
 
             <Route element={<V3Scope />}>
               <Route path="/terms-and-condition" element={<TermsPage />} />
+              {/* Public API reference: readable before signing up. */}
+              <Route path="/developers" element={<DevelopersPage />} />
 
               {/* Authentication Routes */}
               <Route element={<PublicOnly />}>
@@ -218,6 +240,7 @@ export function App() {
                     }
                   />
                   <Route path="/sim" element={<SimPage />} />
+                  <Route path="/logs" element={<LogsPage />} />
                   <Route
                     path="/proxy"
                     element={
@@ -229,6 +252,12 @@ export function App() {
                   <Route path="/account/wallet" element={<WalletPage />} />
                   <Route path="/my-ads" element={<AdsPage />} />
                   <Route path="/referral" element={<ReferralPage />} />
+                  <Route path="/my-purchase" element={<OrdersPage />} />
+                  <Route path="/account" element={<ProfilePage />} />
+                  <Route path="/account/settings" element={<SettingsPage />} />
+                  <Route path="/account/plans" element={<UpgradePage />} />
+                  <Route path="/account/developer" element={<DeveloperPage />} />
+                  <Route path="/account/support" element={<SupportPage />} />
                 </Route>
                 <Route
                   element={
@@ -237,10 +266,9 @@ export function App() {
                     </ProductModalProvider>
                   }
                 >
-                  <Route path="/my-purchase" element={<OrdersPage />} />
                   <Route path="/merchants" element={<MerchantsPage />} />
                   <Route path="/checkout" element={<CheckoutPage />} />
-                  <Route path="/seller/:id" element={<SellerPage />} />
+                  <Route path="/seller/:id" element={<SellerRoute />} />
                 </Route>
                 <Route
                   element={
@@ -253,16 +281,14 @@ export function App() {
                     path="/account/sell-your-account"
                     element={<SellPage />}
                   />
-                  <Route
-                    path="/account/account-setting"
-                    element={<SettingsPage />}
-                  />
-                  <Route path="/account/support" element={<SupportPage />} />
                 </Route>
+                {/* Old addresses, kept so saved links still work. */}
                 <Route
-                  path="/orders"
-                  element={<Navigate to="/my-purchase" replace />}
+                  path="/account/account-setting"
+                  element={<Redirect to="/account/settings" />}
                 />
+                <Route path="/account/upgrade" element={<Redirect to="/account/plans" />} />
+                <Route path="/orders" element={<Redirect to="/my-purchase" />} />
                 <Route
                   path="/premium"
                   element={<Navigate to="/verification" replace />}

@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GoFlexa | Coming soon</title>
+  <meta name="description" content="GoFlexa is launching soon. Foreign numbers, eSIM, boosting, data and more, all in one place." />
+  <meta name="theme-color" content="#1a1a1b" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta property="og:title" content="GoFlexa | Coming soon" />
+  <meta property="og:description" content="Something fast is on the way." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="/assets/goflexa-icon.png" />
+
+  <link rel="preload" href="/assets/fonts/clash-700.woff2" as="font" type="font/woff2" crossorigin />
+  <style>
+    @font-face { font-family: "clash"; src: url("/assets/fonts/clash-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+    @font-face { font-family: "clash"; src: url("/assets/fonts/clash-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+    @font-face { font-family: "satoshi"; src: url("/assets/fonts/satoshi-400.otf") format("opentype"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: "satoshi"; src: url("/assets/fonts/satoshi-500.otf") format("opentype"); font-weight: 500; font-display: swap; }
+
+    :root {
+      --brand: #fe6303;
+      --brand-100: #ffe3d2;
+      --peach: #ffb288;
+      --ink-900: #1a1a1b;
+      --ink-800: #262527;
+      --ink-700: #333234;
+      --muted: #aaadbd;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: "satoshi", Arial, sans-serif;
+      color: #fff;
+      background: var(--ink-900);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Soft orange glow behind the content */
+    .glow, .glow::before {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    }
+    .glow {
+      background:
+        radial-gradient(60rem 38rem at 50% -8%, rgba(254, 99, 3, .32), transparent 62%),
+        radial-gradient(36rem 26rem at 88% 108%, rgba(255, 178, 136, .14), transparent 65%);
+    }
+    .glow::before {
+      content: "";
+      background-image: radial-gradient(rgba(255, 255, 255, .07) 1px, transparent 1px);
+      background-size: 28px 28px;
+      -webkit-mask-image: radial-gradient(ellipse at 50% 30%, #000 10%, transparent 70%);
+              mask-image: radial-gradient(ellipse at 50% 30%, #000 10%, transparent 70%);
+    }
+
+    main {
+      position: relative; z-index: 1;
+      min-height: 100vh; min-height: 100dvh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 0;
+      padding: clamp(24px, 5vw, 56px) 20px;
+      text-align: center;
+    }
+
+    .logo { width: clamp(150px, 38vw, 210px); height: auto; margin-bottom: clamp(28px, 6vh, 48px); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 8px 16px;
+      border: 1px solid rgba(254, 99, 3, .45);
+      background: rgba(254, 99, 3, .12);
+      color: var(--peach);
+      border-radius: 999px;
+      font-weight: 500; font-size: 13px; letter-spacing: .14em; text-transform: uppercase;
+    }
+    .dot { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--brand); }
+    .dot::after {
+      content: ""; position: absolute; inset: 0; border-radius: 50%;
+      background: var(--brand); animation: ping 1.8s cubic-bezier(0, 0, .2, 1) infinite;
+    }
+    @keyframes ping { 0% { transform: scale(1); opacity: .8; } 80%, 100% { transform: scale(3.2); opacity: 0; } }
+
+    h1 {
+      margin-top: 22px;
+      font-family: "clash", Arial, sans-serif;
+      font-weight: 700;
+      font-size: clamp(44px, 10vw, 104px);
+      line-height: 1.02;
+      letter-spacing: -.02em;
+    }
+    h1 span {
+      background: linear-gradient(90deg, var(--brand) 0%, var(--peach) 100%);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent; color: transparent;
+    }
+
+    .lead {
+      margin-top: 20px;
+      max-width: 34rem;
+      font-size: clamp(16px, 2.2vw, 19px);
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .chips {
+      margin-top: 34px;
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+      max-width: 40rem;
+      list-style: none;
+    }
+    .chips li {
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--ink-800);
+      border: 1px solid var(--ink-700);
+      color: var(--brand-100);
+      font-weight: 500; font-size: 14px;
+    }
+
+    .bar {
+      margin-top: 44px;
+      width: min(320px, 70vw); height: 6px;
+      border-radius: 999px;
+      background: var(--ink-700);
+      overflow: hidden;
+    }
+    .bar i {
+      display: block; height: 100%; width: 40%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--brand), var(--peach));
+      animation: slide 2.4s ease-in-out infinite;
+    }
+    @keyframes slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+
+    footer { margin-top: 40px; font-size: 13px; color: #7b7d8b; }
+
+    /* Entrance */
+    .rise { opacity: 0; transform: translateY(16px); animation: rise .7s cubic-bezier(.22, 1, .36, 1) forwards; }
+    .rise:nth-child(2) { animation-delay: .08s; } .rise:nth-child(3) { animation-delay: .16s; }
+    .rise:nth-child(4) { animation-delay: .24s; } .rise:nth-child(5) { animation-delay: .32s; }
+    .rise:nth-child(6) { animation-delay: .4s; }  .rise:nth-child(7) { animation-delay: .48s; }
+    @keyframes rise { to { opacity: 1; transform: none; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .rise { animation: none; opacity: 1; transform: none; }
+      .dot::after, .bar i { animation: none; }
+      .bar i { width: 55%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="glow" aria-hidden="true"></div>
+
+  <main>
+    <img class="logo rise" src="/assets/goflexa-logo-dark.png" alt="goFlexa" width="210" height="53" />
+
+    <div class="badge rise"><span class="dot" aria-hidden="true"></span>Launching soon</div>
+
+    <h1 class="rise">Coming <span>soon</span></h1>
+
+    <p class="lead rise">
+      We're putting the finishing touches on something fast, simple and built for you. Check back shortly.
+    </p>
+
+    <ul class="chips rise" aria-label="What's coming">
+      <li>Foreign numbers</li>
+      <li>eSIM</li>
+      <li>Boosting</li>
+      <li>Data</li>
+      <li>Logs</li>
+    </ul>
+
+    <div class="bar rise" role="progressbar" aria-label="Launch in progress" aria-busy="true"><i></i></div>
+
+    <footer class="rise">&copy; <span id="y">2026</span> goFlexa. All rights reserved.</footer>
+  </main>
+
+  <script>document.getElementById("y").textContent = new Date().getFullYear();</script>
+</body>
+</html>

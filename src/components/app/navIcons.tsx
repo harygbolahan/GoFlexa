@@ -55,3 +55,62 @@ export const AdsIcon = ({ className = "size-[18px] shrink-0" }: { className?: st
 export const LogoutIcon = ({ className = "size-[18px] shrink-0" }: { className?: string }) => (
   <svg width="18" height="17" viewBox="0 0 18 17" fill="none" className={className}><path d="M10.8283 4.47333V3.69583C10.8283 2 9.45333 0.625 7.7575 0.625H3.695C2 0.625 0.625 2 0.625 3.69583V12.9708C0.625 14.6667 2 16.0417 3.695 16.0417H7.76583C9.45667 16.0417 10.8283 14.6708 10.8283 12.98V12.1942" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" /><path d="M16.4896 8.33325H6.45542" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" /><path d="M14.0493 5.904L16.4893 8.33317L14.0493 10.7632" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" /></svg>
 )
+
+/* Account section icons (outline, 1.5px, matching the set above). */
+const Outline = ({ className, children }: { className: string; children: React.ReactNode }) => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    {children}
+  </svg>
+)
+
+export const ProfileIcon = ({ className = "size-[18px] shrink-0" }: { className?: string }) => (
+  <Outline className={className}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 20.5c1.4-3.6 4.4-5.5 8-5.5s6.6 1.9 8 5.5" />
+  </Outline>
+)
+
+export const ReferralNavIcon = ({ className = "size-[18px] shrink-0" }: { className?: string }) => (
+  <Outline className={className}>
+    <circle cx="9" cy="8" r="3.5" />
+    <path d="M2.5 20c1-3.3 3.5-5 6.5-5s5.5 1.7 6.5 5" />
+    <path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 15.3c1.7.7 2.9 2.3 3.5 4.7" />
+  </Outline>
+)
+
+export const PlansNavIcon = ({ className = "size-[18px] shrink-0" }: { className?: string }) => (
+  <Outline className={className}>
+    <path d="m12 3 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4l-5.2 2.7 1-5.8L3.5 9.2l5.9-.9z" />
+  </Outline>
+)
+
+export const CodeNavIcon = ({ className = "size-[18px] shrink-0" }: { className?: string }) => (
+  <Outline className={className}>
+    <path d="m16 18 6-6-6-6M8 6l-6 6 6 6" />
+  </Outline>
+)
+
+export const SupportNavIcon = ({ className = "size-[18px] shrink-0" }: { className?: string }) => (
+  <Outline className={className}>
+    <path d="M4 14v-2a8 8 0 0 1 16 0v2" />
+    <rect x="2.5" y="13" width="4" height="6" rx="1.5" />
+    <rect x="17.5" y="13" width="4" height="6" rx="1.5" />
+    <path d="M19.5 19c0 1.4-1.6 2.5-4.5 2.5h-2" />
+  </Outline>
+)
+
+export const SettingsNavIcon = ({ className = "size-[18px] shrink-0" }: { className?: string }) => (
+  <Outline className={className}>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+  </Outline>
+)
+
+export const LogsIcon = ({ className = "size-[18px] shrink-0" }: { className?: string }) => (
+  <Outline className={className}>
+    <circle cx="8" cy="15" r="4.5" />
+    <path d="M11.2 11.8 20 3" />
+    <path d="m16.5 6.5 2.5 2.5" />
+    <path d="m13.5 9.5 2 2" />
+  </Outline>
+)

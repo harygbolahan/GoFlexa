@@ -92,6 +92,9 @@ export function LandingFooter({ onOpenApp }: { onOpenApp: () => void }) {
                 <li>
                   <Link to="/become-a-merchant">Become a Merchant</Link>
                 </li>
+                <li>
+                  <Link to="/developers">Developer API</Link>
+                </li>
               </ul>
             </div>
             <div className="space-y-3.75 text-base">

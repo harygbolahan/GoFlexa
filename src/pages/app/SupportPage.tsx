@@ -51,8 +51,18 @@ export function SupportPage() {
   const config = usePublicConfig()
   const [panel, setPanel] = useState<Panel>(() => {
     const intent = (location.state as SupportIntent | null)?.newTicket
-    return intent ? { kind: "new", initial: intent, key: Date.now() } : { kind: "none" }
+    if (intent) return { kind: "new", initial: intent, key: Date.now() }
+    // /account/support?ticket=<uuid> (e.g. from a notification) opens that ticket.
+    const ticket = new URLSearchParams(location.search).get("ticket")
+    return ticket && /^[0-9a-f-]{36}$/i.test(ticket) ? { kind: "ticket", uuid: ticket } : { kind: "none" }
   })
+  // A later ?ticket= while this page is open (another notification) switches to it.
+  const ticketParam = new URLSearchParams(location.search).get("ticket")
+  const [seenTicket, setSeenTicket] = useState(ticketParam)
+  if (ticketParam !== seenTicket) {
+    setSeenTicket(ticketParam)
+    if (ticketParam && /^[0-9a-f-]{36}$/i.test(ticketParam)) setPanel({ kind: "ticket", uuid: ticketParam })
+  }
   const [filter, setFilter] = useState(FILTERS[0].id)
   const [version, setVersion] = useState(0)
 

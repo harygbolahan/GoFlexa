@@ -128,6 +128,10 @@
     .layout { max-width: 1440px; padding-top: 2.5rem; padding-bottom: 2.5rem; }
   }
 
+  /* Inside the signed-in shell the outer .layout already pads and centres, so a
+     page's own wrapper only stacks its content (no second gutter on phones). */
+  .shell-main .layout, .shell-main .acct-wrap { width: 100%; max-width: none; margin-left: 0; margin-right: 0; padding: 0; }
+
   /* Tailwind v3 `container` with the original app's custom screens (renamed to avoid v4's built-in utility) */
   .acct-wrap { width: 100%; margin-right: auto; margin-left: auto; padding-right: 1rem; padding-left: 1rem; }
   @media (min-width: 385px) { .acct-wrap { max-width: 385px; } }

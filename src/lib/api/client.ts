@@ -11,6 +11,9 @@ const BASE_URL = (
   import.meta.env.VITE_API_URL ?? "http://localhost:8000/api/v1"
 ).replace(/\/+$/, "")
 
+/** The API root, e.g. https://api.example.com/api/v1 (shown in the developer docs). */
+export const API_BASE_URL = BASE_URL
+
 const TOKEN_KEY = "goflexa.token"
 
 export class ApiError extends Error {

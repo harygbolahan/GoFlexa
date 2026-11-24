@@ -147,7 +147,7 @@ export function ProfileTab({ user }: { user: User }) {
         {!user.email_verified && (
           <Link
             to={VERIFY_EMAIL_PATH}
-            state={{ send: true, from: "/account/account-setting" }}
+            state={{ send: true, from: "/account/settings" }}
             className="inline-block text-sm font-medium text-primary hover:underline"
           >
             Verify your email

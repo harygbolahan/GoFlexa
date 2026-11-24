@@ -36,6 +36,15 @@ export interface PublicConfig {
     support_telegram?: string | null
     support_whatsapp?: string | null
   }
+  devapi?: {
+    enabled?: boolean
+    /** Tier keys that may create developer tokens. */
+    allowed_tiers?: string[]
+    rate_per_minute?: number
+  }
+  referrals?: { enabled?: boolean }
+  /** name_{tier}, benefits_{tier}, upgrade_price_{tier}, upgrade_enabled. */
+  tiers?: Record<string, unknown>
   support?: {
     categories?: { key: string; label: string }[]
     max_attachments?: number
@@ -79,6 +88,26 @@ export const phoneRequirement = (c: PublicConfig | null) => c?.auth?.phone_requi
 export const emailVerificationRequired = (c: PublicConfig | null) =>
   c?.auth?.require_email_verification ?? true
 export const registrationOpen = (c: PublicConfig | null) => c?.features?.registration_open ?? true
+
+const DEFAULT_TIER_NAMES: Record<string, string> = {
+  end_user: "End User",
+  reseller: "Reseller",
+  api_user: "API User",
+}
+
+/** The admin-set display name of a tier. */
+export function tierName(c: PublicConfig | null, tier: string): string {
+  const name = c?.tiers?.[`name_${tier}`]
+  return typeof name === "string" && name ? name : (DEFAULT_TIER_NAMES[tier] ?? tier)
+}
+
+/** Tiers that include the developer API (backend default: API User only). */
+export const apiTiers = (c: PublicConfig | null): string[] => c?.devapi?.allowed_tiers ?? ["api_user"]
+export const devApiEnabled = (c: PublicConfig | null) => c?.devapi?.enabled ?? true
+/** Logs & accounts has an on/off switch only (no coming-soon page). */
+export const logsEnabled = (c: PublicConfig | null) => c?.features?.logs !== false
+/** Off by default on the backend; hidden until /config says it's on. */
+export const referralsEnabled = (c: PublicConfig | null) => c?.referrals?.enabled === true
 
 /** Services that have a coming-soon switch (features.{service}_coming_soon). */
 export type SoonService = "esim" | "proxy" | "giftcards"

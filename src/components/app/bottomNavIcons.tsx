@@ -129,3 +129,17 @@ export const Nav3Inactive = ({ className }: { className?: string }) => (
     />
   </svg>
 )
+
+export const AccountActive = ({ className }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 20 20" fill="currentColor">
+    <circle cx="10" cy="6.25" r="3.75" />
+    <path d="M2.9 17.4C4 14.4 6.7 12.5 10 12.5s6 1.9 7.1 4.9c.2.5-.2 1-.8 1H3.7c-.6 0-1-.5-.8-1Z" />
+  </svg>
+)
+
+export const AccountInactive = ({ className }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round">
+    <circle cx="10" cy="6.25" r="3.25" />
+    <path d="M3.4 17.6c1-2.9 3.6-4.6 6.6-4.6s5.6 1.7 6.6 4.6Z" />
+  </svg>
+)

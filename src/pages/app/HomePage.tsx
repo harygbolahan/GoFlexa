@@ -8,6 +8,7 @@ import {
   I_c5efb18,
   I_ecd2f32,
 } from "@/components/icons/gen"
+import { LogsIcon } from "@/components/app/navIcons"
 import { PromoSlider, type PromoSlide } from "@/components/app/home/PromoSlider"
 import { AddFundsModal } from "@/components/app/wallet/AddFundsModal"
 import { Spinner } from "@/components/auth/Spinner"
@@ -54,6 +55,13 @@ const SERVICES: {
     text: "Data bundles for Nigerian numbers",
     feature: "data",
     Icon: I_0f2345a,
+  },
+  {
+    to: "/logs",
+    title: "Logs & accounts",
+    text: "Ready-made social, email and gaming accounts",
+    feature: "logs",
+    Icon: LogsIcon,
   },
 ]
 
