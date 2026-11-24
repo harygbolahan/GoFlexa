@@ -21,6 +21,9 @@ export interface PublicConfig {
     funding?: boolean
     proxy?: boolean
     giftcards?: boolean
+    /** Airtime top-ups, sold under Data. */
+    airtime?: boolean
+    tutorials?: boolean
     /** On = the service shows a coming-soon page and can't be bought. */
     esim_coming_soon?: boolean
     proxy_coming_soon?: boolean
@@ -29,6 +32,8 @@ export interface PublicConfig {
   data?: {
     /** Refuse a number whose prefix belongs to another network (off = ported numbers allowed). */
     require_prefix_match?: boolean
+    airtime_min_ngn?: number
+    airtime_max_ngn?: number
   }
   brand?: {
     name?: string
@@ -108,6 +113,8 @@ export const devApiEnabled = (c: PublicConfig | null) => c?.devapi?.enabled ?? t
 export const logsEnabled = (c: PublicConfig | null) => c?.features?.logs !== false
 /** Off by default on the backend; hidden until /config says it's on. */
 export const referralsEnabled = (c: PublicConfig | null) => c?.referrals?.enabled === true
+/** The Tutorials page, on unless an admin switched it off. */
+export const tutorialsEnabled = (c: PublicConfig | null) => c?.features?.tutorials !== false
 
 /** Services that have a coming-soon switch (features.{service}_coming_soon). */
 export type SoonService = "esim" | "proxy" | "giftcards"

@@ -1,25 +1,28 @@
 import { useEffect, useMemo, useState } from "react"
-import { Link, useNavigate } from "react-router-dom"
+import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { toast } from "react-toastify"
 import { I_06cfdc1, I_1daae43, I_4235ee4, I_7926f34, I_f219f2d } from "@/components/icons/gen"
 import { Modal } from "@/components/app/Modal"
 import { Spinner } from "@/components/auth/Spinner"
 import { useApp } from "@/context/AppContext"
 import { ApiError, errorMessage } from "@/lib/api/client"
-import { usePublicConfig } from "@/lib/api/config"
+import { tutorialsEnabled, usePublicConfig } from "@/lib/api/config"
 import {
+  airtimeApi,
   dataApi,
   detectNetwork,
   formatNgPhone,
   formatSize,
   formatValidity,
   normalizeNgPhone,
+  type AirtimeInfo,
   type DataNetwork,
   type DataOrder,
   type DataPlan,
 } from "@/lib/api/data"
 import { formatMoney, toNumber } from "@/lib/api/wallet"
 import { VERIFY_EMAIL_PATH } from "@/lib/authRedirect"
+import { AirtimeForm } from "@/pages/app/sim/AirtimeForm"
 import { DataHistory, DataOrderView } from "@/pages/app/sim/DataOrders"
 
 type PlanList = { plans: DataPlan[]; pricingAvailable: boolean } | { error: string }
@@ -55,6 +58,32 @@ export function SimPage() {
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID())
   const [viewing, setViewing] = useState<DataOrder | null>(null)
   const [history, setHistory] = useState(false)
+
+  // Airtime shows as a second tab while it is on sale.
+  const [params, setParams] = useSearchParams()
+  const [airtime, setAirtime] = useState<AirtimeInfo | null>(null)
+  useEffect(() => {
+    let live = true
+    airtimeApi.info().then(
+      (info) => live && setAirtime(info),
+      () => live && setAirtime(null)
+    )
+    return () => {
+      live = false
+    }
+  }, [])
+  const airtimeOn = !!airtime?.available && airtime.networks.length > 0 && config?.features?.airtime !== false
+  const mode = airtimeOn && params.get("tab") === "airtime" ? "airtime" : "data"
+  const setMode = (m: "data" | "airtime") =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (m === "airtime") next.set("tab", "airtime")
+        else next.delete("tab")
+        return next
+      },
+      { replace: true }
+    )
 
   useEffect(() => {
     let live = true
@@ -387,7 +416,9 @@ export function SimPage() {
           >
             <I_7926f34 className="size-4 lg:size-5" />
           </button>
-          <p className="font-satoshi text-base font-bold text-foreground md:text-2xl lg:text-[32px]">Buy Data</p>
+          <p className="font-satoshi text-base font-bold text-foreground md:text-2xl lg:text-[32px]">
+            {mode === "airtime" ? "Buy Airtime" : "Buy Data"}
+          </p>
         </div>
         <button
           type="button"
@@ -400,17 +431,37 @@ export function SimPage() {
         </button>
       </div>
       <div className="flex w-full flex-col gap-5 rounded-3xl py-2 md:bg-background md:p-6">
-        <a
-          href="https://www.youtube.com"
-          target="_blank"
-          rel="noreferrer"
-          className="flex w-full items-start gap-2 rounded-lg bg-destructive-surface px-4 py-3.5"
-        >
-          <I_4235ee4 className="size-4 shrink-0 text-[#FF0000]" />
-          <span className="flex-1 text-xs font-medium text-foreground">Watch tutorial on how to buy data</span>
-          <I_f219f2d className="size-5 shrink-0 text-primary" />
-        </a>
-        {form}
+        {airtimeOn && (
+          <div className="grid grid-cols-2 gap-1 rounded-full bg-card p-1" role="tablist" aria-label="Data or airtime">
+            {(["data", "airtime"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="tab"
+                aria-selected={mode === m}
+                onClick={() => setMode(m)}
+                className={`rounded-full py-2.5 text-sm font-medium transition-colors ${
+                  mode === m ? "bg-primary text-white" : "text-foreground hover:bg-background"
+                }`}
+              >
+                {m === "data" ? "Data bundles" : "Airtime"}
+              </button>
+            ))}
+          </div>
+        )}
+        {tutorialsEnabled(config) && (
+          <Link
+            to="/tutorials?category=Data"
+            className="flex w-full items-start gap-2 rounded-lg bg-destructive-surface px-4 py-3.5"
+          >
+            <I_4235ee4 className="size-4 shrink-0 text-[#FF0000]" />
+            <span className="flex-1 text-xs font-medium text-foreground">
+              Watch tutorial on how to buy {mode === "airtime" ? "airtime" : "data"}
+            </span>
+            <I_f219f2d className="size-5 shrink-0 text-primary" />
+          </Link>
+        )}
+        {mode === "airtime" && airtime ? <AirtimeForm info={airtime} onBought={setViewing} /> : form}
       </div>
 
       <Modal open={confirming} onClose={() => !buying && setConfirming(false)} width={420}>

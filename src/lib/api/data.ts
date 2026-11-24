@@ -30,6 +30,9 @@ export interface DataPlan {
 /** A data order. `details` only on the single-order view. */
 export interface DataOrder extends Order {
   details?: {
+    /** "airtime" for a top-up; then amount_ngn is set and the plan fields are empty. */
+    kind?: "data" | "airtime"
+    amount_ngn?: number | null
     network: string | null
     /** As sent to the network: 0XXXXXXXXXX. */
     phone: string | null
@@ -59,6 +62,32 @@ export const dataApi = {
     }),
 
   show: (uuid: string) => api<DataOrder>(`/data/orders/${uuid}`),
+}
+
+/** GET /data/airtime — whether airtime sells now, the naira limits and its networks. */
+export interface AirtimeInfo {
+  available: boolean
+  reason: string | null
+  min: number
+  max: number
+  networks: DataNetwork[]
+}
+
+export const airtimeApi = {
+  info: () => api<AirtimeInfo>("/data/airtime"),
+
+  price: (networkId: number, amount: number, signal?: AbortSignal) =>
+    api<{ price: ApiMoney; expires_at: string }>("/data/airtime/price", {
+      query: { network_id: networkId, amount },
+      signal,
+    }),
+
+  buy: (networkId: number, phone: string, amount: number, maxPrice: string | null, idempotencyKey: string) =>
+    api<DataOrder>("/data/airtime/orders", {
+      method: "POST",
+      body: { network_id: networkId, phone, amount, ...(maxPrice ? { max_price: maxPrice } : {}) },
+      headers: { "Idempotency-Key": idempotencyKey },
+    }),
 }
 
 /**

@@ -36,8 +36,15 @@ const HEADLINE: Record<DataOrder["status"], string> = {
   cancelled: "Cancelled",
 }
 
+/** The headline, with "airtime" in place of "data" for top-ups. */
+const headline = (o: DataOrder) =>
+  o.details?.kind === "airtime" ? HEADLINE[o.status].replace("data", "airtime").replace("Data", "Airtime") : HEADLINE[o.status]
+
 function explain(o: DataOrder): string {
-  const plan = o.details?.plan ?? "The bundle"
+  const plan =
+    o.details?.kind === "airtime"
+      ? `₦${(o.details.amount_ngn ?? 0).toLocaleString()} airtime`
+      : (o.details?.plan ?? "The bundle")
   const phone = formatNgPhone(o.details?.phone)
   switch (o.status) {
     case "completed":
@@ -89,6 +96,7 @@ export function DataOrderView({
     ["Network", d?.network ?? null],
     ["Phone", formatNgPhone(d?.phone) || null],
     ["Plan", d?.plan ?? null],
+    ["Airtime", d?.kind === "airtime" && d.amount_ngn ? `₦${d.amount_ngn.toLocaleString()}` : null],
     ["Size", formatSize(d?.size_mb)],
     ["Validity", formatValidity(d?.validity_days)],
     ["Paid", formatMoney(current.total_price)],
@@ -100,7 +108,7 @@ export function DataOrderView({
     <div className="flex flex-col gap-4 p-6">
       <div className="flex flex-col items-center gap-2 pt-2 text-center">
         {isUnsettled(current) && <Spinner className="size-7 text-primary" />}
-        <h3 className="text-xl font-bold text-foreground">{HEADLINE[current.status]}</h3>
+        <h3 className="text-xl font-bold text-foreground">{headline(current)}</h3>
         <p className="text-sm text-muted-foreground">{explain(current)}</p>
       </div>
       <div className="flex flex-col divide-y divide-border-light rounded-xl border border-border-light text-sm">

@@ -17,6 +17,7 @@ import {
   SimIcon,
   SmsIcon,
   SupportNavIcon,
+  TutorialsNavIcon,
   WalletIcon,
 } from "@/components/app/navIcons"
 import {
@@ -24,6 +25,7 @@ import {
   logsEnabled,
   referralsEnabled,
   serviceState,
+  tutorialsEnabled,
   usePublicConfig,
   type PublicConfig,
   type SoonService,
@@ -54,7 +56,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: "/home", label: "Home", Icon: HomeIcon },
       { to: "/sms-service", label: "SMS Service", Icon: SmsIcon },
       { to: "/boost", label: "Boost", Icon: BoostIcon },
-      { to: "/sim", label: "Data", Icon: SimIcon },
+      { to: "/sim", label: "Data & Airtime", Icon: SimIcon },
       { to: "/logs", label: "Logs", Icon: LogsIcon, when: logsEnabled },
       { to: "/esim", label: "eSIM", Icon: EsimIcon, also: ["/esim/compatibility"], service: "esim" },
       { to: "/proxy", label: "Proxy", Icon: ProxyIcon, service: "proxy" },
@@ -76,6 +78,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: "/account/plans", label: "Plans", Icon: PlansNavIcon },
       { to: "/account/developer", label: "Developer API", Icon: CodeNavIcon, when: devApiEnabled },
       { to: "/account/support", label: "Support", Icon: SupportNavIcon },
+      { to: "/tutorials", label: "Tutorials", Icon: TutorialsNavIcon, when: tutorialsEnabled },
       { to: "/account/settings", label: "Settings", Icon: SettingsNavIcon },
     ],
   },

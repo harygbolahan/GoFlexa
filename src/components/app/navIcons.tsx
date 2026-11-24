@@ -114,3 +114,7 @@ export const LogsIcon = ({ className = "size-[18px] shrink-0" }: { className?: s
     <path d="m13.5 9.5 2 2" />
   </Outline>
 )
+
+export const TutorialsNavIcon = ({ className = "size-[18px] shrink-0" }: { className?: string }) => (
+  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" className={className}><rect x="1.5" y="3" width="15" height="12" rx="3" stroke="currentColor" /><path d="M7.5 6.75v4.5L11.25 9 7.5 6.75Z" stroke="currentColor" strokeLinejoin="round" /></svg>
+)

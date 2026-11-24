@@ -45,6 +45,7 @@ import { PremiumPage } from "@/pages/app/PremiumPage"
 import { EsimPage } from "@/pages/app/EsimPage"
 import { EsimCompatibilityPage } from "@/pages/app/EsimCompatibilityPage"
 import { SimPage } from "@/pages/app/SimPage"
+import { TutorialsPage } from "@/pages/app/TutorialsPage"
 import { LogsPage } from "@/pages/app/LogsPage"
 import { ProxyPage } from "@/pages/app/ProxyPage"
 import { ServiceGate } from "@/pages/app/soon/ServiceGate"
@@ -240,6 +241,7 @@ export function App() {
                     }
                   />
                   <Route path="/sim" element={<SimPage />} />
+                  <Route path="/tutorials" element={<TutorialsPage />} />
                   <Route path="/logs" element={<LogsPage />} />
                   <Route
                     path="/proxy"

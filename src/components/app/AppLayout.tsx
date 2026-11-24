@@ -45,6 +45,7 @@ const bottomActive = (pathname: string, item: (typeof BOTTOM_NAV)[number]) =>
  * shell's header is hidden there (all other pages show it).
  */
 const OWN_MOBILE_BAR = [
+  "/tutorials",
   "/sms-service",
   "/boost",
   "/sim",
