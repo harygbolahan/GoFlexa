@@ -5,7 +5,6 @@ import { Modal } from "@/components/app/Modal"
 import { Spinner } from "@/components/auth/Spinner"
 import { useAuth } from "@/context/AuthContext"
 import { API_BASE_URL, ApiError, errorMessage } from "@/lib/api/client"
-import { apiTiers, tierName, usePublicConfig } from "@/lib/api/config"
 import {
   ABILITY_LABEL,
   developerApi,
@@ -15,6 +14,7 @@ import {
 import { shortDate } from "@/mock/helpers"
 import { CopyButton } from "@/pages/app/developer/CopyButton"
 import { CreateTokenModal, TokenSecretView } from "@/pages/app/developer/CreateTokenModal"
+import { RequestAccess } from "@/pages/app/developer/RequestAccess"
 import { ModalBody, SECTION_DIVIDER, Section } from "@/pages/app/settings/shared"
 
 type State =
@@ -26,7 +26,7 @@ type State =
 
 /** Account → Developer API: tokens for the user's own integrations. */
 export function DeveloperPage() {
-  const { user } = useAuth()
+  const { user, refreshUser } = useAuth()
   const [state, setState] = useState<State>({ kind: "loading" })
   const [creating, setCreating] = useState(false)
   const [revoking, setRevoking] = useState<DeveloperToken | null>(null)
@@ -76,7 +76,14 @@ export function DeveloperPage() {
             </button>
           </div>
         )}
-        {state.kind === "locked" && <LockedView />}
+        {state.kind === "locked" && (
+          <RequestAccess
+            onGranted={() => {
+              void refreshUser()
+              void load()
+            }}
+          />
+        )}
         {state.kind === "disabled" && (
           <Notice title="The developer API is switched off for now">
             Your tokens are kept and start working again as soon as it is back. Purchases in the app work as usual.
@@ -356,30 +363,6 @@ function RegenerateModal({
           </ModalBody>
         ))}
     </Modal>
-  )
-}
-
-/** The user's tier doesn't include the API: say which tiers do, and offer the upgrade. */
-function LockedView() {
-  const config = usePublicConfig()
-  const names = apiTiers(config).map((tier) => tierName(config, tier))
-  const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}` : names[0]
-
-  return (
-    <Notice title={`The developer API comes with the ${list} plan`}>
-      <p>
-        Upgrade your account to create tokens and buy numbers, boosts, data, eSIMs and accounts from your own code,
-        at your plan's prices.
-      </p>
-      <div className="mt-4 flex flex-wrap justify-center gap-2">
-        <Link to="/account/plans" className="appBtn w-auto!">
-          See plans
-        </Link>
-        <Link to="/developers" className="appOutlineBtn w-auto!">
-          Read the API docs
-        </Link>
-      </div>
-    </Notice>
   )
 }
 

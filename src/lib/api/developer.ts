@@ -1,4 +1,6 @@
 import { API_BASE_URL, api, apiPage } from "@/lib/api/client"
+import type { User } from "@/lib/api/auth"
+import type { ApiMoney } from "@/lib/api/wallet"
 
 export type DeveloperAbility = "dev:read" | "dev:orders"
 
@@ -34,7 +36,48 @@ export interface CreateTokenInput {
   expires_in_days?: number | null
 }
 
+export type ApiAccessStatus = "pending" | "approved" | "rejected" | "revoked"
+
+/** One request for API access, as its owner sees it (no staff note). */
+export interface ApiAccessRequest {
+  id: number
+  status: ApiAccessStatus
+  use_case: string
+  website: string | null
+  expected_volume: string | null
+  balance_at_request: ApiMoney
+  /** What the admin wrote to the user when they decided. */
+  message: string | null
+  created_at: string
+  decided_at: string | null
+}
+
+/** GET /developer/access: the rule, the user's balance against it, and their latest request. */
+export interface ApiAccessState {
+  enabled: boolean
+  requests_open: boolean
+  requires_approval: boolean
+  has_access: boolean
+  min_balance: ApiMoney
+  balance: ApiMoney
+  meets_minimum: boolean
+  can_request: boolean
+  request: ApiAccessRequest | null
+}
+
+export interface ApiAccessInput {
+  use_case: string
+  website?: string | null
+  expected_volume?: string | null
+}
+
 export const developerApi = {
+  access: () => api<ApiAccessState>("/developer/access"),
+
+  /** 402 API_ACCESS_BALANCE_TOO_LOW below the minimum; 409 when one is already waiting or access exists. */
+  requestAccess: (input: ApiAccessInput) =>
+    api<ApiAccessState & { user: User }>("/developer/access-request", { method: "POST", body: input }),
+
   /** Throws 403 DEVAPI_TIER_NOT_ALLOWED / DEVAPI_DISABLED when the user can't use the API. */
   list: async (): Promise<{ tokens: DeveloperToken[]; limits: DeveloperTokenLimits }> => {
     const { data, meta } = await apiPage<DeveloperToken>("/developer/tokens")

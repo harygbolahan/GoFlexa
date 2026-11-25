@@ -6,7 +6,7 @@ import { Spinner } from "@/components/auth/Spinner"
 import { useApp } from "@/context/AppContext"
 import { useAuth } from "@/context/AuthContext"
 import { ApiError, errorMessage } from "@/lib/api/client"
-import { apiTiers, usePublicConfig } from "@/lib/api/config"
+import { apiAccessMinBalance, apiAccessRequestsOpen, apiTiers, usePublicConfig } from "@/lib/api/config"
 import { tiersApi, type Tier } from "@/lib/api/tiers"
 import { toNumber } from "@/lib/api/wallet"
 import { ModalBody } from "@/pages/app/settings/shared"
@@ -75,7 +75,17 @@ export function UpgradePage() {
             )}
             <div className="grid gap-4 md:grid-cols-3">
               {tiers.map((tier) => (
-                <TierCard key={tier.tier} tier={tier} hasApi={withApi.has(tier.tier)} onUpgrade={() => setBuying(tier)} />
+                <TierCard
+                key={tier.tier}
+                tier={tier}
+                hasApi={withApi.has(tier.tier)}
+                onUpgrade={() => setBuying(tier)}
+                accessRequest={
+                  withApi.has(tier.tier) && !tier.upgrade_price && apiAccessRequestsOpen(config)
+                    ? { minBalance: apiAccessMinBalance(config) }
+                    : null
+                }
+              />
               ))}
             </div>
           </>
@@ -95,7 +105,18 @@ export function UpgradePage() {
   )
 }
 
-function TierCard({ tier, hasApi, onUpgrade }: { tier: Tier; hasApi: boolean; onUpgrade: () => void }) {
+/** accessRequest: this tier is not sold; users ask for it once their wallet holds minBalance. */
+function TierCard({
+  tier,
+  hasApi,
+  onUpgrade,
+  accessRequest,
+}: {
+  tier: Tier
+  hasApi: boolean
+  onUpgrade: () => void
+  accessRequest: { minBalance: number } | null
+}) {
   return (
     <div
       className={`flex flex-col rounded-2xl border p-5 ${
@@ -109,8 +130,13 @@ function TierCard({ tier, hasApi, onUpgrade }: { tier: Tier; hasApi: boolean; on
         )}
       </div>
       <p className="mt-2 text-2xl font-bold">
-        {tier.upgrade_price ? money(tier.upgrade_price.amount) : "Free"}
+        {tier.upgrade_price ? money(tier.upgrade_price.amount) : accessRequest ? "By request" : "Free"}
         {tier.upgrade_price && <span className="ml-1 text-sm font-normal text-muted-foreground">one time</span>}
+        {!tier.upgrade_price && accessRequest && !tier.is_current && (
+          <span className="mt-1 block text-sm font-normal text-muted-foreground">
+            No fee. Needs {money(String(accessRequest.minBalance))} in your wallet.
+          </span>
+        )}
       </p>
       <ul className="mt-4 flex-1 space-y-2 text-sm">
         {tier.benefits.map((benefit) => (
@@ -134,6 +160,10 @@ function TierCard({ tier, hasApi, onUpgrade }: { tier: Tier; hasApi: boolean; on
         ) : tier.is_current && hasApi ? (
           <Link to="/account/developer" className="appOutlineBtn">
             Manage API tokens
+          </Link>
+        ) : accessRequest && !tier.is_current ? (
+          <Link to="/account/developer" className="appBtn">
+            Request API access
           </Link>
         ) : null}
       </div>

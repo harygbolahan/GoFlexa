@@ -46,6 +46,7 @@ export function notificationLink(n: AppNotification): string | null {
   if (typeof n.data.order === "string") return `/my-purchase?order=${n.data.order}`
   if (typeof n.data.deposit === "string") return "/account/wallet"
   if (n.event === "new_login") return "/account/settings?tab=security"
+  if (n.event === "api_access_decided") return "/account/developer"
   return null
 }
 

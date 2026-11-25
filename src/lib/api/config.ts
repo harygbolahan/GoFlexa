@@ -46,6 +46,10 @@ export interface PublicConfig {
     /** Tier keys that may create developer tokens. */
     allowed_tiers?: string[]
     rate_per_minute?: number
+    /** Whether the "request API access" form is open. */
+    request_enabled?: boolean
+    /** Wallet balance (USD, decimal string) needed to ask for access. */
+    min_balance_usd?: string
   }
   referrals?: { enabled?: boolean }
   /** name_{tier}, benefits_{tier}, upgrade_price_{tier}, upgrade_enabled. */
@@ -109,6 +113,8 @@ export function tierName(c: PublicConfig | null, tier: string): string {
 /** Tiers that include the developer API (backend default: API User only). */
 export const apiTiers = (c: PublicConfig | null): string[] => c?.devapi?.allowed_tiers ?? ["api_user"]
 export const devApiEnabled = (c: PublicConfig | null) => c?.devapi?.enabled ?? true
+export const apiAccessRequestsOpen = (c: PublicConfig | null) => devApiEnabled(c) && (c?.devapi?.request_enabled ?? true)
+export const apiAccessMinBalance = (c: PublicConfig | null) => Number(c?.devapi?.min_balance_usd ?? 20)
 /** Logs & accounts has an on/off switch only (no coming-soon page). */
 export const logsEnabled = (c: PublicConfig | null) => c?.features?.logs !== false
 /** Off by default on the backend; hidden until /config says it's on. */
