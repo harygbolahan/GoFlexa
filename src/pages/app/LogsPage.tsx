@@ -15,7 +15,7 @@ import { errorMessage } from "@/lib/api/client"
 import { logsEnabled, usePublicConfig } from "@/lib/api/config"
 import { formatMoney, toNumber } from "@/lib/api/wallet"
 import { usePagedList } from "@/lib/usePagedList"
-import { BuyListing } from "@/pages/app/logs/BuyListing"
+import { BuyListing } from "@/pages/app/accounts/BuyListing"
 
 const SORTS: { value: ListingSort; label: string }[] = [
   { value: "price_asc", label: "Price: low to high" },

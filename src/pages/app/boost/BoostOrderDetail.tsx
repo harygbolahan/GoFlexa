@@ -53,27 +53,22 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 
 const fieldText = (v: unknown) => (Array.isArray(v) ? `${v.length} item${v.length === 1 ? "" : "s"}` : String(v))
 
-/** One boost order with its delivery progress and the refill / cancel actions. */
+/** One boost order with its delivery progress and the refill action. */
 export function BoostOrderDetail({ order, onChange }: { order: BoostOrder; onChange: (o: BoostOrder) => void }) {
   const config = usePublicConfig()
-  const [busy, setBusy] = useState<"refill" | "cancel" | null>(null)
+  const [busy, setBusy] = useState(false)
   const d = order.details
   const refillDays = (config?.boosting as { refill_window_days?: number } | undefined)?.refill_window_days
 
-  const run = async (kind: "refill" | "cancel") => {
-    setBusy(kind)
+  const refill = async () => {
+    setBusy(true)
     try {
-      const res = kind === "refill" ? await boostingApi.refill(order.uuid) : await boostingApi.cancel(order.uuid)
-      onChange(res)
-      toast.success(
-        kind === "refill"
-          ? "Refill requested"
-          : "Cancel requested. You'll be refunded for anything not delivered once the supplier confirms."
-      )
+      onChange(await boostingApi.refill(order.uuid))
+      toast.success("Refill requested")
     } catch (err) {
       toast.error(errorMessage(err))
     } finally {
-      setBusy(null)
+      setBusy(false)
     }
   }
 
@@ -118,30 +113,20 @@ export function BoostOrderDetail({ order, onChange }: { order: BoostOrder; onCha
         <Row label="Reference" value={<span className="text-xs">{order.uuid}</span>} />
       </div>
 
-      {(d?.refill.supported || d?.cancel.supported) && (
+      {(d?.refill.supported || d?.cancel.requested_at) && (
         <div className="flex flex-col gap-2 pt-1">
-          <div className="flex flex-wrap justify-end gap-2">
-            {d.refill.supported && (
+          {d.refill.supported && (
+            <div className="flex flex-wrap justify-end gap-2">
               <button
                 type="button"
-                disabled={!d.refill.available || busy !== null}
-                onClick={() => void run("refill")}
+                disabled={!d.refill.available || busy}
+                onClick={() => void refill()}
                 className="appOutlineBtn disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {busy === "refill" ? <Spinner /> : "Request refill"}
+                {busy ? <Spinner /> : "Request refill"}
               </button>
-            )}
-            {d.cancel.supported && (
-              <button
-                type="button"
-                disabled={!d.cancel.available || busy !== null}
-                onClick={() => void run("cancel")}
-                className="appOutlineBtn appOutlineBtnDelete disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {busy === "cancel" ? <Spinner /> : "Cancel order"}
-              </button>
-            )}
-          </div>
+            </div>
+          )}
           {d.refill.supported && !d.refill.available && (
             <p className="text-right text-[11px] text-muted-foreground">
               {order.status !== "completed"

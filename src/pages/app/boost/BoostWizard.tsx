@@ -41,6 +41,12 @@ const FIELD_LABEL: Record<string, string> = {
   old_posts: "Old posts to cover",
   delay: "Delay between posts",
   expiry: "End date",
+  groups: "Groups",
+  country: "Country",
+  device: "Device",
+  type_of_traffic: "Traffic source",
+  google_keyword: "Google keyword",
+  referring_url: "Referring URL",
 }
 
 const FIELD_HINT: Record<string, string> = {
@@ -48,6 +54,10 @@ const FIELD_HINT: Record<string, string> = {
   comments: "One comment per line",
   usernames: "One username per line",
   hashtags: "One hashtag per line",
+  groups: "One group link per line",
+  country: "Country code or name, e.g. US",
+  google_keyword: "The search term visitors arrive from",
+  referring_url: "The page visitors arrive from",
   old_posts: "Optional",
   expiry: "Optional",
 }
@@ -57,6 +67,10 @@ const lines = (v: string | undefined) =>
     .split(/\r\n|\r|\n/)
     .map((l) => l.trim())
     .filter(Boolean)
+
+/** The fields that apply to the current values: a field with `when` only while that condition holds. */
+const activeFields = (service: BoostService, values: Record<string, string>) =>
+  service.fields.filter((f) => !f.when || Number(values[f.when.field]) === f.when.equals)
 
 const priceLabel = (s: BoostService) => `${formatMoney(s.price)} ${s.price_per === "order" ? "per order" : "per 1,000"}`
 
@@ -72,7 +86,7 @@ function billedQuantity(service: BoostService, values: Record<string, string>): 
 
 function validate(service: BoostService, values: Record<string, string>): Record<string, string> {
   const errors: Record<string, string> = {}
-  for (const f of service.fields) {
+  for (const f of activeFields(service, values)) {
     const v = (values[f.name] ?? "").trim()
     if (f.required && !v) errors[f.name] = `${FIELD_LABEL[f.name] ?? f.name} is required`
   }
@@ -91,11 +105,11 @@ function validate(service: BoostService, values: Record<string, string>): Record
 
 function toPayload(service: BoostService, values: Record<string, string>): BoostFields {
   const out: BoostFields = {}
-  for (const f of service.fields) {
+  for (const f of activeFields(service, values)) {
     const v = (values[f.name] ?? "").trim()
     if (!v) continue
     if (f.input === "lines") out[f.name] = lines(v)
-    else if (f.input === "number") out[f.name] = Number(v)
+    else if (f.input === "number" || f.input === "select") out[f.name] = Number(v)
     else if (f.input === "date") {
       const [y, m, d] = v.split("-")
       out[f.name] = `${d}/${m}/${y}`
@@ -133,6 +147,17 @@ function FieldInput({
         {SUBSCRIPTION_DELAYS.map((m) => (
           <option key={m} value={m}>
             {m === 0 ? "No delay" : m < 60 ? `${m} minutes` : `${m / 60} hour${m === 60 ? "" : "s"}`}
+          </option>
+        ))}
+      </select>
+    )
+  } else if (field.input === "select") {
+    input = (
+      <select className={cls} value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">Choose {label.toLowerCase()}</option>
+        {(field.options ?? []).map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
           </option>
         ))}
       </select>
@@ -470,7 +495,7 @@ export function BoostWizard({ onClose, onPlaced }: { onClose: () => void; onPlac
           </p>
         </div>
         <div className="flex flex-col gap-4">
-          {service.fields.map((f) => (
+          {activeFields(service, values).map((f) => (
             <FieldInput
               key={f.name}
               field={f}

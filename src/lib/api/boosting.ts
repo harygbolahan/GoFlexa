@@ -14,13 +14,17 @@ export interface BoostCategory {
   services: number
 }
 
-export type FieldInput = "text" | "number" | "lines" | "date"
+export type FieldInput = "text" | "number" | "lines" | "date" | "select"
 
 /** One field of a service's order form (from the service type). */
 export interface BoostField {
   name: string
   input: FieldInput
   required: boolean
+  /** The choices of a "select" field; the value is sent. */
+  options?: { value: number; label: string }[]
+  /** The field only applies (and is only required) while that field has that value. */
+  when?: { field: string; equals: number }
 }
 
 /** GET /boosting/services */
