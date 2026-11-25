@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { Dialog } from "radix-ui"
+import { Spinner } from "@/components/auth/Spinner"
 import { I_1b74c57, I_a29f93f } from "@/components/icons/gen"
 
 export interface PickerItem {
@@ -20,6 +21,22 @@ interface PickerModalProps {
   onClose: () => void
   /** Max rows rendered at once (keeps very long catalogues snappy). */
   limit?: number
+  /**
+   * For catalogues searched on the server: the typed text goes to `onSearch`
+   * (the parent reloads `items`) instead of filtering `items` here.
+   */
+  onSearch?: (query: string) => void
+  /** The list is being fetched (first page, or a new search). */
+  loading?: boolean
+  /** The fetch failed: shows the message and a Retry button. */
+  error?: string
+  onRetry?: () => void
+  /** More pages exist: shows a "Load more" button. */
+  hasMore?: boolean
+  loadingMore?: boolean
+  onLoadMore?: () => void
+  /** Shown when there is nothing to list (default "No results found"). */
+  emptyText?: string
 }
 
 /** Searchable single-choice list in a centred dialog (service / country pickers). */
@@ -31,6 +48,14 @@ export function PickerModal({
   onPick,
   onClose,
   limit = 200,
+  onSearch,
+  loading,
+  error,
+  onRetry,
+  hasMore,
+  loadingMore,
+  onLoadMore,
+  emptyText = "No results found",
 }: PickerModalProps) {
   const [q, setQ] = useState("")
   useEffect(() => {
@@ -38,9 +63,10 @@ export function PickerModal({
   }, [open])
 
   const rows = useMemo(() => {
+    if (onSearch) return items
     const needle = q.trim().toLowerCase()
     return (needle ? items.filter((i) => i.label.toLowerCase().includes(needle)) : items).slice(0, limit)
-  }, [items, q, limit])
+  }, [items, q, limit, onSearch])
 
   return (
     <Dialog.Root open={open} onOpenChange={(o) => !o && onClose()}>
@@ -64,15 +90,35 @@ export function PickerModal({
               <input
                 placeholder={placeholder}
                 value={q}
-                onChange={(e) => setQ(e.target.value)}
+                onChange={(e) => {
+                  setQ(e.target.value)
+                  onSearch?.(e.target.value)
+                }}
                 className="w-full bg-transparent text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none"
               />
             </div>
             <div className="flex max-h-[60vh] w-full flex-col gap-2 overflow-y-auto py-2">
-              {rows.length === 0 && (
-                <p className="py-6 text-center text-sm text-muted-foreground">No results found</p>
+              {error ? (
+                <div className="flex flex-col items-center gap-3 py-6 text-center">
+                  <p className="text-sm text-muted-foreground">{error}</p>
+                  {onRetry && (
+                    <button
+                      type="button"
+                      onClick={onRetry}
+                      className="rounded-full border border-primary px-5 py-2 text-sm font-medium text-primary"
+                    >
+                      Retry
+                    </button>
+                  )}
+                </div>
+              ) : loading ? (
+                <div className="flex justify-center py-8 text-primary">
+                  <Spinner className="size-6" />
+                </div>
+              ) : (
+                rows.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">{emptyText}</p>
               )}
-              {rows.map((it) => (
+              {!error && !loading && rows.map((it) => (
                 <button
                   key={it.id}
                   type="button"
@@ -84,6 +130,16 @@ export function PickerModal({
                   {it.hint && <span className="text-xs text-muted-foreground">{it.hint}</span>}
                 </button>
               ))}
+              {!error && !loading && hasMore && onLoadMore && (
+                <button
+                  type="button"
+                  disabled={loadingMore}
+                  onClick={onLoadMore}
+                  className="flex items-center justify-center gap-2 rounded-xl border border-border-light px-4 py-3 text-sm font-medium text-primary disabled:opacity-60"
+                >
+                  {loadingMore ? <Spinner className="size-4" /> : "Load more"}
+                </button>
+              )}
             </div>
           </div>
         </Dialog.Content>

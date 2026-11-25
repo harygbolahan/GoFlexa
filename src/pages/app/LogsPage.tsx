@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
-import { I_7926f34, I_dbd8e5e } from "@/components/icons/gen"
+import { I_39bf426, I_7926f34, I_dbd8e5e } from "@/components/icons/gen"
 import { Modal } from "@/components/app/Modal"
 import { Spinner } from "@/components/auth/Spinner"
 import { useApp } from "@/context/AppContext"
@@ -16,6 +16,7 @@ import { logsEnabled, usePublicConfig } from "@/lib/api/config"
 import { formatMoney, toNumber } from "@/lib/api/wallet"
 import { usePagedList } from "@/lib/usePagedList"
 import { BuyListing } from "@/pages/app/accounts/BuyListing"
+import { PlatformIcon, tileForCategory } from "@/pages/app/boost/platforms"
 
 const SORTS: { value: ListingSort; label: string }[] = [
   { value: "price_asc", label: "Price: low to high" },
@@ -24,7 +25,10 @@ const SORTS: { value: ListingSort; label: string }[] = [
   { value: "newest", label: "Newest" },
 ]
 
-/** Logs & accounts: browse the catalogue by category, then buy from your wallet. */
+/**
+ * Logs & accounts: pick a platform (the admin's categories, with their
+ * pictures and counts), then browse its accounts and buy from your wallet.
+ */
 export function LogsPage() {
   const navigate = useNavigate()
   const config = usePublicConfig()
@@ -32,7 +36,9 @@ export function LogsPage() {
 
   const [categories, setCategories] = useState<AccountCategory[] | null>(null)
   const [categoriesError, setCategoriesError] = useState<string>()
-  const [category, setCategory] = useState<number | null>(null)
+  /** The platform being browsed; null shows the platform grid. */
+  const [selected, setSelected] = useState<AccountCategory | null>(null)
+  const [platformSearch, setPlatformSearch] = useState("")
   const [search, setSearch] = useState("")
   const [q, setQ] = useState("")
   const [sort, setSort] = useState<ListingSort>("price_asc")
@@ -59,9 +65,14 @@ export function LogsPage() {
     }
   }, [version])
 
+  const selectedId = selected?.id ?? null
   const fetchListings = useCallback(
-    (page: number) => accountsApi.listings({ category, q, sort, page }),
-    [category, q, sort]
+    (page: number) =>
+      selectedId === null
+        ? // On the platform grid there is nothing to list yet.
+          Promise.resolve({ data: [], meta: { current_page: 1, per_page: 0, total: 0, last_page: 1 } })
+        : accountsApi.listings({ category: selectedId, q, sort, page }),
+    [selectedId, q, sort]
   )
   const list = usePagedList(fetchListings, version)
 
@@ -77,8 +88,17 @@ export function LogsPage() {
     )
   }
 
-  const filtering = category !== null || q !== ""
-  const shown = (categories ?? []).filter((c) => c.listings > 0)
+  const filtering = q !== ""
+  const needle = platformSearch.trim().toLowerCase()
+  const platforms = (categories ?? [])
+    .filter((c) => c.listings > 0)
+    .filter((c) => c.name.toLowerCase().includes(needle))
+
+  const openPlatform = (c: AccountCategory) => {
+    setSelected(c)
+    setSearch("")
+    setQ("")
+  }
 
   let body: React.ReactNode
   if (list.error) {
@@ -101,7 +121,7 @@ export function LogsPage() {
       <p className="rounded-lg border border-dashed border-border-light px-4 py-10 text-center text-sm text-muted-foreground">
         {filtering
           ? "No accounts match your search."
-          : "No accounts are available right now. Please check back later."}
+          : "No accounts are available on this platform right now. Please check back later."}
       </p>
     )
   } else {
@@ -127,37 +147,108 @@ export function LogsPage() {
     )
   }
 
-  return (
-    <div className="flex w-full flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            aria-label="Go back"
-            onClick={() => navigate(-1)}
-            className="flex size-9 items-center justify-center rounded-full bg-card text-foreground hover:bg-background md:hidden"
-          >
-            <I_7926f34 className="size-4" />
-          </button>
-          <h1 className="font-satoshi text-base font-bold text-foreground md:text-2xl lg:text-[32px]">
-            Logs & accounts
-          </h1>
-        </div>
-        <Link
-          to="/my-purchase"
-          className="flex h-9 items-center justify-center rounded-full border border-primary px-4 font-satoshi text-sm text-primary lg:h-[50px] lg:px-8"
+  const header = (
+    <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          aria-label="Go back"
+          onClick={() => (selected ? setSelected(null) : navigate(-1))}
+          className={`flex size-9 items-center justify-center rounded-full bg-card text-foreground hover:bg-background ${selected ? "" : "md:hidden"}`}
         >
-          My purchases
-        </Link>
+          <I_7926f34 className="size-4" />
+        </button>
+        <h1 className="font-satoshi text-base font-bold text-foreground md:text-2xl lg:text-[32px]">
+          {selected ? selected.name : "Logs & accounts"}
+        </h1>
       </div>
+      <Link
+        to="/my-purchase"
+        className="flex h-9 items-center justify-center rounded-full border border-primary px-4 font-satoshi text-sm text-primary lg:h-[50px] lg:px-8"
+      >
+        My purchases
+      </Link>
+    </div>
+  )
 
+  let panel: React.ReactNode
+  if (!selected) {
+    let grid: React.ReactNode
+    if (categoriesError) {
+      grid = (
+        <div className="flex flex-col items-center gap-3 py-12 text-center text-sm text-muted-foreground">
+          <p>Couldn&apos;t load platforms. {categoriesError}</p>
+          <button type="button" className="appOutlineBtn" onClick={() => setVersion((v) => v + 1)}>
+            Try again
+          </button>
+        </div>
+      )
+    } else if (!categories) {
+      grid = (
+        <div className="flex justify-center py-16 text-primary">
+          <Spinner className="size-7" />
+        </div>
+      )
+    } else if (!categories.some((c) => c.listings > 0)) {
+      grid = (
+        <p className="rounded-lg border border-dashed border-border-light px-4 py-10 text-center text-sm text-muted-foreground">
+          No accounts are available right now. Please check back later.
+        </p>
+      )
+    } else if (platforms.length === 0) {
+      grid = <p className="py-10 text-center text-sm text-muted-foreground">No platform matches your search.</p>
+    } else {
+      grid = (
+        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+          {platforms.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => openPlatform(c)}
+              className="group flex flex-col items-center gap-2 rounded-2xl border border-border-light p-3 text-center transition hover:border-primary/40 hover:bg-primary/5 lg:p-4"
+            >
+              <PlatformIcon platform={tileForCategory(c.name, c.icon)} />
+              <span className="line-clamp-2 w-full text-xs font-medium text-foreground">{c.name}</span>
+              <span className="text-[10px] text-muted-foreground">
+                {c.listings.toLocaleString()} {c.listings === 1 ? "listing" : "listings"}
+              </span>
+            </button>
+          ))}
+        </div>
+      )
+    }
+
+    panel = (
+      <div className="flex flex-col gap-3 rounded-[32px] bg-background px-4 py-5 md:px-6">
+        <div className="flex flex-col gap-1">
+          <p className="text-[15px] font-semibold text-foreground">Choose a platform</p>
+          <p className="text-xs text-muted-foreground">Pick the platform you want accounts for.</p>
+        </div>
+        <div className="relative w-full">
+          <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground">
+            <I_39bf426 className="size-4" />
+          </span>
+          <input
+            type="search"
+            value={platformSearch}
+            onChange={(e) => setPlatformSearch(e.target.value)}
+            className="block h-11 w-full appearance-none rounded-full border border-border bg-background px-10 text-sm shadow-sm focus:border-primary focus:outline-none"
+            placeholder="Search platform"
+            aria-label="Search platform"
+          />
+        </div>
+        {grid}
+      </div>
+    )
+  } else {
+    panel = (
       <div className="flex flex-col gap-3 rounded-[32px] bg-background px-4 py-5 md:px-6">
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search accounts"
+            placeholder={`Search ${selected.name}`}
             aria-label="Search accounts"
             className="w-full rounded-lg border border-border-light bg-background px-4 py-3 text-[15px] text-foreground focus:border-primary focus:outline-none"
           />
@@ -174,26 +265,15 @@ export function LogsPage() {
             ))}
           </select>
         </div>
-
-        {categoriesError ? (
-          <p className="text-xs text-muted-foreground">Couldn't load categories. {categoriesError}</p>
-        ) : (
-          shown.length > 0 && (
-            <div className="flex gap-2 overflow-x-auto pb-1">
-              <Chip active={category === null} onClick={() => setCategory(null)}>
-                All
-              </Chip>
-              {shown.map((c) => (
-                <Chip key={c.id} active={category === c.id} onClick={() => setCategory(c.id)}>
-                  {c.name} <span className="opacity-60">{c.listings}</span>
-                </Chip>
-              ))}
-            </div>
-          )
-        )}
-
         {body}
       </div>
+    )
+  }
+
+  return (
+    <div className="flex w-full flex-col gap-4">
+      {header}
+      {panel}
 
       <Modal open={buying !== null} onClose={() => setBuying(null)} width={460}>
         {buying && (
@@ -213,22 +293,6 @@ export function LogsPage() {
         )}
       </Modal>
     </div>
-  )
-}
-
-function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`shrink-0 rounded-full border px-4 py-2 font-satoshi text-sm transition-colors ${
-        active
-          ? "border-primary bg-primary text-white"
-          : "border-border-light bg-background text-foreground hover:border-primary"
-      }`}
-    >
-      {children}
-    </button>
   )
 }
 

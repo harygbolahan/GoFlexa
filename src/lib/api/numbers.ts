@@ -6,6 +6,10 @@ import type { ApiMoney } from "@/lib/api/wallet"
 export interface NumberServer {
   id: number
   label: string
+  /** Short text for the server card, set by the admin. */
+  description: string | null
+  /** Accent colour of the card (a name from SERVER_COLORS), or null for the brand colour. */
+  color: string | null
   supports: { verification: boolean; rental: boolean }
   /** Empty for servers with no country choice (US-only suppliers). */
   countries: { code: string; name: string }[]
@@ -61,12 +65,16 @@ export interface NumberOrder extends Order {
   }
 }
 
+/** Services fetched per request: small enough to answer fast on big catalogues. */
+export const CATALOG_PAGE_SIZE = 100
+
 export const numbersApi = {
   servers: () => api<NumberServer[]>("/numbers/servers"),
 
-  catalog: (server: number, country: string | null, page = 1) =>
+  /** One page of a server's services; `q` searches by name on the server. */
+  catalog: (server: number, country: string | null, page = 1, q = "") =>
     apiPage<CatalogItem>("/numbers/catalog", {
-      query: { server, country: country ?? undefined, type: "verification", page, per_page: 200 },
+      query: { server, country: country ?? undefined, q: q.trim() || undefined, type: "verification", page, per_page: CATALOG_PAGE_SIZE },
     }),
 
   price: (choice: NumberChoice) =>

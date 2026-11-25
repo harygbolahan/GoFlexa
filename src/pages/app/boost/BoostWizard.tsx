@@ -19,6 +19,7 @@ import { ApiError, errorMessage } from "@/lib/api/client"
 import { formatMoney, toNumber } from "@/lib/api/wallet"
 import { VERIFY_EMAIL_PATH } from "@/lib/authRedirect"
 import { groupByPlatform, PlatformIcon, type Platform } from "./platforms"
+import { QualityLegend } from "./QualityLegend"
 
 const STEPS = ["Platform", "Category", "Service", "Details"]
 
@@ -449,6 +450,7 @@ export function BoostWizard({ onClose, onPlaced }: { onClose: () => void; onPlac
   } else if (step === 2) {
     body = (
       <>
+        <QualityLegend />
         <p className="text-[15px] font-semibold text-foreground">{category}</p>
         {!services ? (
           <div className="flex justify-center py-10 text-primary">

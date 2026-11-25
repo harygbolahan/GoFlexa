@@ -17,8 +17,57 @@ import {
 import { formatMoney, toNumber } from "@/lib/api/wallet"
 import { VERIFY_EMAIL_PATH } from "@/lib/authRedirect"
 
-/** Big catalogs (5SIM) are paged; stop after this many items. */
-const MAX_CATALOG_PAGES = 15
+/** Accent of a server card, by the colour name the admin picked (literal classes so Tailwind keeps them). */
+const SERVER_COLORS: Record<string, string> = {
+  orange: "bg-primary",
+  blue: "bg-blue-500",
+  green: "bg-emerald-500",
+  purple: "bg-violet-500",
+  pink: "bg-pink-500",
+  red: "bg-red-500",
+  slate: "bg-slate-600",
+}
+
+/** The services of the chosen server (and country), fetched a page at a time. */
+interface ServiceList {
+  /** The server / country / search this list answers; a different one means "still loading". */
+  key: string
+  items: CatalogItem[]
+  page: number
+  lastPage: number
+  status: "ready" | "error"
+  loadingMore: boolean
+  error?: string
+}
+
+function ServerCard({ server, onPick }: { server: NumberServer; onPick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      className="flex w-full items-center gap-4 rounded-2xl border border-border-light bg-card p-4 text-left transition-colors hover:border-primary"
+    >
+      <span
+        className={`flex size-14 shrink-0 items-center justify-center rounded-2xl text-white ${SERVER_COLORS[server.color ?? ""] ?? SERVER_COLORS.orange}`}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-8" aria-hidden>
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M5.25 14.25h13.5m-13.5 0a3 3 0 0 1-3-3V7.5a3 3 0 0 1 3-3h13.5a3 3 0 0 1 3 3v3.75a3 3 0 0 1-3 3m-16.5 0a3 3 0 0 0-3 3V19.5a3 3 0 0 0 3 3h13.5a3 3 0 0 0 3-3v-2.25a3 3 0 0 0-3-3M7.5 9h.008v.008H7.5V9Zm0 7.5h.008v.008H7.5V16.5Z"
+          />
+        </svg>
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="font-satoshi text-[17px] font-bold text-foreground">{server.label}</span>
+        {server.description && (
+          <span className="text-[13px] leading-snug text-muted-foreground">{server.description}</span>
+        )}
+      </span>
+      <I_18a6e45 className="size-4 shrink-0 -rotate-90 text-muted-foreground" />
+    </button>
+  )
+}
 
 function SelectButton({
   label,
@@ -57,7 +106,10 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
   const [loadError, setLoadError] = useState<string>()
   const [serverId, setServerId] = useState<number | null>(null)
   const [country, setCountry] = useState<string | null>(null)
-  const [catalog, setCatalog] = useState<CatalogItem[] | null>(null)
+  const [fetched, setFetched] = useState<ServiceList | null>(null)
+  /** What the buyer typed in the service picker (searched on the server). */
+  const [serviceQuery, setServiceQuery] = useState("")
+  const [reloadTick, setReloadTick] = useState(0)
   const [item, setItem] = useState<CatalogItem | null>(null)
   /** The last quote and the choice it was for. */
   const [quoted, setQuoted] = useState<{ key: string; quote: NumberQuote | null } | null>(null)
@@ -75,7 +127,8 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
       (list) => {
         if (!live) return
         setServers(list)
-        if (list.length) setServerId(list[0].id)
+        // One server: nothing to choose, go straight to the form.
+        if (list.length === 1) setServerId(list[0].id)
       },
       (err) => live && setLoadError(errorMessage(err))
     )
@@ -84,32 +137,71 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
     }
   }, [])
 
-  // The catalog for the chosen server (and country). Every page, up to a cap.
+  // The first page of the chosen server's services (searched on the server, so a
+  // big catalogue never has to be downloaded whole).
   const catalogCountry = needsCountry ? country : null
   const canLoadCatalog = serverId !== null && (!needsCountry || country !== null)
+  const listKey = canLoadCatalog ? [serverId, catalogCountry ?? "", serviceQuery.trim(), reloadTick].join("|") : null
   useEffect(() => {
-    if (!canLoadCatalog || serverId === null) return
+    if (!canLoadCatalog || serverId === null || listKey === null) return
     let live = true
-    const load = async () => {
-      const first = await numbersApi.catalog(serverId, catalogCountry)
-      let items = first.data
-      for (let p = 2; p <= Math.min(first.meta.last_page, MAX_CATALOG_PAGES) && live; p++) {
-        items = items.concat((await numbersApi.catalog(serverId, catalogCountry, p)).data)
-      }
-      return items
-    }
-    load().then(
-      (items) => live && setCatalog(items),
-      (err) => {
-        if (!live) return
-        setCatalog([])
-        toast.error(errorMessage(err))
-      }
+    const timer = setTimeout(
+      () => {
+        numbersApi.catalog(serverId, catalogCountry, 1, serviceQuery).then(
+          (page) => {
+            if (!live) return
+            setFetched({
+              key: listKey,
+              items: page.data,
+              page: page.meta.current_page,
+              lastPage: page.meta.last_page,
+              status: "ready",
+              loadingMore: false,
+            })
+          },
+          (err) => {
+            if (!live) return
+            setFetched({ key: listKey, items: [], page: 0, lastPage: 0, status: "error", loadingMore: false, error: errorMessage(err) })
+          }
+        )
+      },
+      // Wait for a pause in typing; the very first load starts at once.
+      serviceQuery.trim() ? 300 : 0
     )
     return () => {
       live = false
+      clearTimeout(timer)
     }
-  }, [serverId, catalogCountry, canLoadCatalog])
+  }, [serverId, catalogCountry, canLoadCatalog, serviceQuery, listKey])
+
+  /** The loaded list, or null while the current choice / search is still being fetched. */
+  const services = fetched && fetched.key === listKey ? fetched : null
+  const servicesLoading = canLoadCatalog && services === null
+
+  const loadMoreServices = () => {
+    if (serverId === null || !services || services.loadingMore || services.page >= services.lastPage) return
+    const next = services.page + 1
+    const key = services.key
+    setFetched((f) => (f && f.key === key ? { ...f, loadingMore: true } : f))
+    numbersApi.catalog(serverId, catalogCountry, next, serviceQuery).then(
+      (page) =>
+        setFetched((f) =>
+          f && f.key === key
+            ? {
+                ...f,
+                items: f.items.concat(page.data),
+                page: page.meta.current_page,
+                lastPage: page.meta.last_page,
+                loadingMore: false,
+              }
+            : f
+        ),
+      (err) => {
+        setFetched((f) => (f && f.key === key ? { ...f, loadingMore: false } : f))
+        toast.error(errorMessage(err))
+      }
+    )
+  }
 
   const choose = (next: { server?: number; country?: string | null; item?: CatalogItem | null }) => {
     if (next.server !== undefined) {
@@ -118,7 +210,7 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
     }
     if (next.server !== undefined || next.country !== undefined) {
       if (next.country !== undefined) setCountry(next.country)
-      setCatalog(null)
+      setServiceQuery("")
       setItem(null)
     }
     if (next.item !== undefined) setItem(next.item)
@@ -199,13 +291,25 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
   )
   const serviceItems = useMemo(
     () =>
-      (catalog ?? []).map((i) => ({
+      (services?.items ?? []).map((i) => ({
         id: catalogKey(i),
         label: i.operator ? `${i.name} (${i.operator})` : i.name,
         hint: !i.in_stock ? "Out of stock" : i.price ? formatMoney(i.price) : "Price at checkout",
       })),
-    [catalog]
+    [services]
   )
+
+  /** From a server's form, back to the server list; from the list (or a lone server), out. */
+  const goBack = () => {
+    if (server && servers && servers.length > 1) {
+      setServerId(null)
+      setCountry(null)
+      setItem(null)
+      setServiceQuery("")
+    } else {
+      onBack()
+    }
+  }
 
   const countryName = server?.countries.find((c) => c.code === country)?.name ?? country
 
@@ -224,6 +328,15 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
         Numbers are unavailable right now. Please check back later.
       </p>
     )
+  } else if (!server) {
+    body = (
+      <div className="flex w-full flex-col gap-3">
+        <p className="font-satoshi text-[15px] font-medium text-foreground">Choose a server</p>
+        {servers.map((s) => (
+          <ServerCard key={s.id} server={s} onPick={() => choose({ server: s.id })} />
+        ))}
+      </div>
+    )
   } else {
     body = (
       <>
@@ -231,7 +344,7 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
           {servers.length > 1 && (
             <SelectButton
               label="Server"
-              value={server?.label ?? null}
+              value={server.label}
               placeholder="Choose a server"
               onClick={() => setPicker("server")}
             />
@@ -248,9 +361,13 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
             label="Service"
             value={item ? (item.operator ? `${item.name} (${item.operator})` : item.name) : null}
             placeholder={
-              !canLoadCatalog ? "Select a country first" : catalog === null ? "Loading services…" : "Choose a service"
+              !canLoadCatalog
+                ? "Select a country first"
+                : servicesLoading
+                  ? "Loading services…"
+                  : "Choose a service"
             }
-            disabled={!canLoadCatalog || catalog === null}
+            disabled={!canLoadCatalog}
             onClick={() => setPicker("service")}
           />
           <div className="flex w-full flex-col gap-1.5">
@@ -292,7 +409,7 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
         <button
           type="button"
           aria-label="Go back"
-          onClick={onBack}
+          onClick={goBack}
           className="flex size-10 items-center justify-center rounded-full bg-card text-foreground"
         >
           <I_7926f34 className="size-4" />
@@ -340,9 +457,17 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
         title="Service"
         placeholder="Search service"
         items={serviceItems}
+        onSearch={setServiceQuery}
+        loading={servicesLoading}
+        error={services?.status === "error" ? services.error : undefined}
+        onRetry={() => setReloadTick((t) => t + 1)}
+        hasMore={!!services && services.page < services.lastPage}
+        loadingMore={!!services?.loadingMore}
+        onLoadMore={loadMoreServices}
+        emptyText={serviceQuery.trim() ? "No services match your search." : "No services on this server yet."}
         onClose={() => setPicker(null)}
         onPick={(i) => {
-          const picked = catalog?.find((c) => catalogKey(c) === i.id) ?? null
+          const picked = services?.items.find((c) => catalogKey(c) === i.id) ?? null
           if (picked && !picked.in_stock) return void toast.error("That service is out of stock on this server.")
           choose({ item: picked })
           setPicker(null)

@@ -336,17 +336,28 @@ export function WalletPage() {
 
           <div className="flex w-full flex-wrap items-center gap-[14px] rounded-[16px] bg-card p-[12px] md:flex-nowrap">
             <StatCard
-              label="Spent today"
-              value={wallet ? formatMoney(wallet.spent_today) : "—"}
-              note="Since midnight"
+              label="Total funding"
+              value={wallet ? formatMoney(wallet.total_funded) : "—"}
+              note="All deposits"
+              tone="in"
+            />
+            <div className="relative hidden h-[58px] w-0 shrink-0 border-r border-card-border md:block"></div>
+            <StatCard
+              label="Total spent"
+              value={wallet ? formatMoney(wallet.total_spent) : "—"}
+              note="After refunds"
               tone="out"
             />
             <div className="relative hidden h-[58px] w-0 shrink-0 border-r border-card-border md:block"></div>
             <StatCard
-              label="Daily limit left"
-              value={!wallet ? "—" : remaining ? formatMoney(remaining) : "No limit"}
-              note={wallet?.daily_limit ? `of ${formatMoney(wallet.daily_limit)} a day` : "No daily spending limit"}
-              tone="in"
+              label="Spent today"
+              value={wallet ? formatMoney(wallet.spent_today) : "—"}
+              note={
+                wallet?.daily_limit && remaining
+                  ? `${formatMoney(remaining)} left of ${formatMoney(wallet.daily_limit)}`
+                  : "Since midnight"
+              }
+              tone="out"
             />
           </div>
 

@@ -22,7 +22,12 @@ export function ProfileTab({ user }: { user: User }) {
   const { updateUser } = useAuth()
   const config = usePublicConfig()
   const phoneMode = phoneRequirement(config)
-  const usernameLocked = !user.can_change_username || config?.auth?.allow_username_change === false
+  /** The admin switch locks the full name and the username together. */
+  const changesOff = config?.auth?.allow_username_change === false
+  const nameLocked = changesOff
+  /** A phone number can be added, but once saved it can't be changed. */
+  const phoneLocked = Boolean(user.phone)
+  const usernameLocked = !user.can_change_username || changesOff
 
   const [fullName, setFullName] = useState(user.full_name)
   const [username, setUsername] = useState(user.username)
@@ -37,9 +42,9 @@ export function ProfileTab({ user }: { user: User }) {
   /** Only what changed is sent; the backend rejects some fields it doesn't expect. */
   const changes = (): ProfileChanges => {
     const out: ProfileChanges = {}
-    if (fullName.trim() !== user.full_name) out.full_name = fullName.trim()
+    if (!nameLocked && fullName.trim() !== user.full_name) out.full_name = fullName.trim()
     if (username !== user.username) out.username = username
-    if (phoneMode !== "hidden") {
+    if (phoneMode !== "hidden" && !phoneLocked) {
       const next = hasPhone ? `+${phone}` : null
       if (next !== user.phone) out.phone = next
     }
@@ -48,9 +53,10 @@ export function ProfileTab({ user }: { user: User }) {
 
   const validate = (): Errors => {
     const next: Errors = {}
-    if (fullName.trim().length < 2) next.name = "Full name is required"
+    if (!nameLocked && fullName.trim().length < 2) next.name = "Full name is required"
     if (username !== user.username && !USERNAME_PATTERN.test(username))
       next.username = "3–30 characters: lowercase letters, numbers and underscores"
+    if (phoneLocked) return next
     if (phoneMode === "required" && !hasPhone) next.phone = "Phone number is required"
     else if (hasPhone && (phone.length - dialCode.length < 6 || phone.length > 15))
       next.phone = "Enter a valid phone number"
@@ -94,14 +100,18 @@ export function ProfileTab({ user }: { user: User }) {
   return (
     <form onSubmit={submit} noValidate className="w-full space-y-4 md:py-4 lg:space-y-5 2xl:space-y-6 2xl:py-5">
       <Section title="Personal Information" description="Make adjustments to your personal information and save them.">
-        <AuthInput
-          label="Full name"
-          name="full_name"
-          autoComplete="name"
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          error={errors.name}
-        />
+        <div>
+          <AuthInput
+            label="Full name"
+            name="full_name"
+            autoComplete="name"
+            value={fullName}
+            disabled={nameLocked}
+            onChange={(e) => setFullName(e.target.value)}
+            error={errors.name}
+          />
+          {nameLocked && <p className="mt-1.5 ml-1 text-xs text-muted-foreground">Names can&apos;t be changed.</p>}
+        </div>
         <div>
           <AuthInput
             label="Username"
@@ -125,16 +135,28 @@ export function ProfileTab({ user }: { user: User }) {
         </div>
         {phoneMode !== "hidden" && (
           <div>
-            <PhoneInput
-              variant="bootstrap"
-              value={phone}
-              onChange={(v, dc) => {
-                setPhone(v)
-                setDialCode(dc)
-              }}
-              error={errors.phone}
-            />
-            {phoneMode === "optional" && <p className="mt-1.5 ml-1 text-xs text-muted-foreground">Optional</p>}
+            {phoneLocked ? (
+              <div className={READONLY_FIELD}>
+                <span className="truncate">{user.phone}</span>
+              </div>
+            ) : (
+              <PhoneInput
+                variant="bootstrap"
+                value={phone}
+                onChange={(v, dc) => {
+                  setPhone(v)
+                  setDialCode(dc)
+                }}
+                error={errors.phone}
+              />
+            )}
+            <p className="mt-1.5 ml-1 text-xs text-muted-foreground">
+              {phoneLocked
+                ? "Phone numbers can't be changed."
+                : phoneMode === "optional"
+                  ? "Optional. Once saved, it can't be changed."
+                  : "Once saved, it can't be changed."}
+            </p>
           </div>
         )}
       </Section>
@@ -155,11 +177,11 @@ export function ProfileTab({ user }: { user: User }) {
         )}
       </Section>
       {SECTION_DIVIDER}
-      <div className="flex items-center justify-end gap-2 md:gap-4">
-        <button type="button" className="appOutlineBtn" onClick={cancel} disabled={busy}>
+      <div className="mb-10 flex items-stretch justify-end gap-2 md:mb-0 md:gap-4">
+        <button type="button" className="appOutlineBtn border-2!" onClick={cancel} disabled={busy}>
           Cancel
         </button>
-        <button type="submit" className="appBtn mb-10 md:mb-0" disabled={busy}>
+        <button type="submit" className="appBtn" disabled={busy}>
           {busy ? <Spinner /> : "Save changes"}
         </button>
       </div>

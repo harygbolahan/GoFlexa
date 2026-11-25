@@ -12,6 +12,10 @@ export interface Wallet {
   currency: string
   /** null = no daily limit. */
   daily_limit: ApiMoney | null
+  /** Every deposit credited so far. */
+  total_funded: ApiMoney
+  /** Purchases and upgrades so far, less refunds. */
+  total_spent: ApiMoney
   spent_today: ApiMoney
   remaining_today: ApiMoney | null
   updated_at: string | null

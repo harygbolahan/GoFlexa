@@ -6,7 +6,6 @@ import {
   OrdersIcon,
   PlansNavIcon,
   ReferralNavIcon,
-  SettingsNavIcon,
   SupportNavIcon,
   WalletIcon,
 } from "@/components/app/navIcons"
@@ -20,15 +19,16 @@ import { CopyButton } from "@/pages/app/developer/CopyButton"
 const usd = (amount: string | number) =>
   `$${Number(amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
-const date = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }) : "—"
-
 interface OrderCounts {
   total: number
   open: number
 }
 
-/** /account: who you are, your plan, your numbers, and the way to everything else. */
+/**
+ * /account: who you are, your plan, your numbers at a glance, and the way to
+ * everything else. Editing the profile and security live behind "Edit profile"
+ * (its tabs), so they aren't repeated here.
+ */
 export function ProfilePage() {
   const { user } = useAuth()
   const { wallet } = useApp()
@@ -70,33 +70,24 @@ export function ProfilePage() {
   const isTopTier = user.tier === "api_user"
 
   const shortcuts = [
-    { to: "/account/settings", label: "Edit profile", hint: "Name, username and phone", Icon: SettingsNavIcon, show: true },
-    {
-      to: "/account/settings?tab=security",
-      label: "Security",
-      hint: user.two_factor_enabled ? "Password and devices" : "Turn on two-factor sign-in",
-      Icon: SettingsNavIcon,
-      show: true,
-    },
     { to: "/account/plans", label: "Plans", hint: isTopTier ? "You're on our top plan" : "Lower prices on everything", Icon: PlansNavIcon, show: true },
     { to: "/account/developer", label: "Developer API", hint: "Buy from your own code", Icon: CodeNavIcon, show: devApiEnabled(config) },
-    { to: "/referral", label: "Referral", hint: "Earn when friends buy", Icon: ReferralNavIcon, show: showReferrals },
-    { to: "/account/support", label: "Support", hint: "Get help with an order or deposit", Icon: SupportNavIcon, show: true },
+    { to: "/account/support", label: "Support", hint: "Help with an order or deposit", Icon: SupportNavIcon, show: true },
   ].filter((s) => s.show)
 
   return (
-    <div className="space-y-4 md:space-y-6">
-      <section className="rounded-2xl bg-background p-5 md:p-8">
-        <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-          <div className="flex min-w-0 items-center gap-4">
-            <Initials name={name} className="size-16 text-xl md:size-20 md:text-2xl" />
-            <div className="min-w-0 space-y-1">
-              <h1 className="truncate font-clash text-xl font-semibold md:text-2xl">{name}</h1>
-              <p className="truncate text-sm text-muted-foreground">@{user.username}</p>
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">{plan}</span>
+    <div className="space-y-2.5 md:space-y-4">
+      <section className="rounded-2xl bg-background p-3 md:p-6">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex min-w-0 items-center gap-3 md:gap-4">
+            <Initials name={name} className="size-12 text-base md:size-20 md:text-2xl" />
+            <div className="min-w-0 space-y-0.5">
+              <h1 className="truncate font-clash text-lg leading-tight font-semibold md:text-2xl">{name}</h1>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                <span className="truncate">@{user.username}</span>
+                <span className="rounded-full bg-primary/10 px-2 py-px text-[11px] font-semibold text-primary">{plan}</span>
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                  className={`rounded-full px-2 py-px text-[11px] font-semibold ${
                     user.two_factor_enabled ? "bg-success/15 text-success" : "bg-warning-surface text-warning"
                   }`}
                 >
@@ -105,54 +96,32 @@ export function ProfilePage() {
               </div>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Link to="/account/settings" className="appOutlineBtn w-auto!">
+          <div className={`grid gap-2 ${isTopTier ? "grid-cols-1" : "grid-cols-2"} md:flex md:flex-wrap`}>
+            <Link to="/account/settings" className="appOutlineBtn w-full! py-1.5! text-[13px]! md:w-auto! md:py-2! md:text-sm!">
               Edit profile
             </Link>
             {!isTopTier && (
-              <Link to="/account/plans" className="appBtn w-auto!">
+              <Link to="/account/plans" className="appBtn w-full! py-1.5! text-[13px]! md:w-auto! md:py-2! md:text-sm!">
                 Upgrade plan
               </Link>
             )}
           </div>
         </div>
 
-        <dl className="mt-6 grid gap-x-6 gap-y-4 border-t border-border-light pt-5 text-sm sm:grid-cols-2 lg:grid-cols-3">
-          <Fact label="Email">
-            <span className="flex min-w-0 items-center gap-2">
-              <span className="truncate">{user.email}</span>
-              {user.email_verified ? (
-                <span className="shrink-0 rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-semibold text-success">Verified</span>
-              ) : (
-                <Link
-                  to="/auth/enter-otp"
-                  state={{ send: true, from: "/account" }}
-                  className="shrink-0 rounded-full bg-warning-surface px-2 py-0.5 text-[11px] font-semibold text-warning hover:underline"
-                >
-                  Verify
-                </Link>
-              )}
-            </span>
-          </Fact>
-          <Fact label="Phone">{user.phone || <span className="text-muted-foreground">Not added</span>}</Fact>
-          <Fact label="Member since">{date(user.created_at)}</Fact>
-          <Fact label="Last sign-in">{date(user.last_login_at)}</Fact>
-          <Fact label="Referral code">
-            <span className="flex items-center gap-2">
-              <code className="font-mono">{user.referral_code}</code>
-              <CopyButton text={user.referral_code} />
-            </span>
-          </Fact>
-        </dl>
+        <div className="mt-3 flex items-center gap-2 border-t border-border-light pt-3 text-sm">
+          <span className="text-xs text-muted-foreground">Referral code</span>
+          <code className="font-mono">{user.referral_code}</code>
+          <CopyButton text={user.referral_code} className="appOutlineBtn w-auto! px-2.5! py-0.5! text-[11px]!" />
+        </div>
       </section>
 
-      <section className={`grid gap-3 ${showReferrals ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+      <section className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:gap-3">
         <Stat
           to="/account/wallet"
           Icon={WalletIcon}
-          label="Wallet balance"
+          label="Wallet"
           value={wallet ? usd(wallet.balance.amount) : null}
-          note="Add funds or see transactions"
+          note="Add funds"
         />
         <Stat
           to="/my-purchase"
@@ -167,21 +136,22 @@ export function ProfilePage() {
             Icon={ReferralNavIcon}
             label="Referral earnings"
             value={referrals ? usd(referrals.stats.earned.amount) : null}
-            note={referrals ? `${referrals.stats.referred} referred · ${usd(referrals.stats.pending.amount)} pending` : " "}
+            note={referrals ? `${referrals.stats.referred} referred` : " "}
+            className="col-span-2 sm:col-span-1"
           />
         )}
       </section>
 
-      <section className="rounded-2xl bg-background p-5 md:p-8">
+      <section className="rounded-2xl bg-background p-3 md:p-6">
         <h2 className="font-semibold">Your account</h2>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-2.5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {shortcuts.map(({ to, label, hint, Icon }) => (
             <Link
               key={label}
               to={to}
-              className="flex items-center gap-3 rounded-xl border border-border-light p-3 transition hover:border-primary"
+              className="flex items-center gap-3 rounded-xl border border-border-light p-2.5 transition hover:border-primary md:p-3"
             >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary md:size-10">
                 <Icon className="size-[18px]" />
               </span>
               <span className="min-w-0">
@@ -196,38 +166,31 @@ export function ProfilePage() {
   )
 }
 
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 min-w-0">{children}</dd>
-    </div>
-  )
-}
-
 function Stat({
   to,
   Icon,
   label,
   value,
   note,
+  className = "",
 }: {
   to: string
   Icon: React.ComponentType<{ className?: string }>
   label: string
   value: string | null
   note: string
+  className?: string
 }) {
   return (
-    <Link to={to} className="rounded-2xl bg-background p-5 transition hover:ring-1 hover:ring-primary">
-      <span className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Icon className="size-4" />
-        {label}
+    <Link to={to} className={`min-w-0 rounded-2xl border border-border-light bg-background p-3 transition hover:border-primary ${className}`}>
+      <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Icon className="size-3.5 shrink-0" />
+        <span className="truncate">{label}</span>
       </span>
-      <span className="mt-2 block text-2xl font-bold tabular-nums">
-        {value ?? <span className="inline-block h-7 w-20 animate-pulse rounded bg-border-light align-middle" />}
+      <span className="block text-lg leading-tight font-bold tabular-nums">
+        {value ?? <span className="inline-block h-6 w-16 animate-pulse rounded bg-border-light align-middle" />}
       </span>
-      <span className="mt-1 block text-xs text-muted-foreground">{note}</span>
+      <span className="block truncate text-[11px] text-muted-foreground">{note}</span>
     </Link>
   )
 }
