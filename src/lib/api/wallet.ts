@@ -80,10 +80,22 @@ export interface FundingMethod {
   payment_methods?: string[]
 }
 
+/** GET /funding/quote — what the user pays in `pay.currency` to get `receive` USD, fee included. */
+export interface DepositQuote {
+  /** What lands in the wallet. */
+  receive: ApiMoney
+  /** The deposit fee, already inside `total_usd` and `pay`. */
+  fee: ApiMoney
+  /** receive + fee, in USD. */
+  total_usd: ApiMoney
+  /** What the user is charged, in the chosen currency. */
+  pay: ApiMoney
+}
+
 export interface CreateDepositInput {
   gateway: Gateway
-  /** Up to 2 decimals, in `currency`. */
-  amount: string
+  /** USD the wallet should get (up to 2 decimals). The price in `currency` is quoted with the fee on top. */
+  usd_amount: string
   currency: string
   coin?: string
   network?: string
@@ -102,6 +114,9 @@ export const walletApi = {
   deposit: (uuid: string) => api<Deposit>(`/funding/deposits/${uuid}`),
 
   methods: () => api<FundingMethod[]>("/funding/methods"),
+
+  quote: (gateway: Gateway, amount: string, currency: string, signal?: AbortSignal) =>
+    api<DepositQuote>("/funding/quote", { query: { gateway, amount, currency }, signal }),
 
   createDeposit: (input: CreateDepositInput) =>
     api<Deposit>("/funding/deposits", { method: "POST", body: input }),

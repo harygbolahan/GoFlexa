@@ -14,7 +14,7 @@ import { Spinner } from "@/components/auth/Spinner"
 import { useAuth } from "@/context/AuthContext"
 import { ApiError, errorMessage } from "@/lib/api/client"
 import { emailVerificationRequired, usePublicConfig } from "@/lib/api/config"
-import { formatMoney, walletApi, type FundingMethod } from "@/lib/api/wallet"
+import { formatMoney, walletApi, type DepositQuote, type FundingMethod } from "@/lib/api/wallet"
 import { VERIFY_EMAIL_PATH } from "@/lib/authRedirect"
 
 /** Icons we ship; anything else an admin enables shows its code instead. */
@@ -30,6 +30,31 @@ const CURRENCY_INFO: Record<string, { name: string; img?: string }> = {
   TZS: { name: "Tanzania Shilling" },
   UGX: { name: "Uganda Shilling" },
   ZMW: { name: "Zambia Kwacha" },
+  ZAR: { name: "South African Rand" },
+}
+
+/** What to put in front of a local amount; anything else shows its code. */
+const CURRENCY_SYMBOL: Record<string, string> = {
+  NGN: "₦",
+  GHS: "GH₵",
+  KES: "KSh ",
+  ZAR: "R",
+  XAF: "FCFA ",
+  XOF: "CFA ",
+  RWF: "RF ",
+  TZS: "TSh ",
+  UGX: "USh ",
+  ZMW: "K",
+  MWK: "MK ",
+}
+
+/** "₦16,100" for big amounts, "GH₵14.02" for small ones; USD keeps its cents. */
+function formatPay(amount: string, currency: string): string {
+  const n = Number(amount)
+  const digits = currency === "USD" || n < 100 ? 2 : 0
+  const text = n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })
+  if (currency === "USD") return `$${text}`
+  return `${CURRENCY_SYMBOL[currency] ?? `${currency} `}${text}`
 }
 
 const COIN_IMG: Record<string, string> = {
@@ -118,6 +143,34 @@ function AddFunds() {
     }
   }, [])
 
+  const method0 = methods?.find((m) => m.gateway === MODE_GATEWAY[mode]) ?? methods?.[0]
+  const quoteCurrency = mode === "crypto" ? "USD" : currency
+  const typed = Number(amount)
+  const quotable =
+    !!method0 &&
+    typed >= Number(method0.min_usd.amount) &&
+    typed <= Number(method0.max_usd.amount)
+  const quoteKey = `${method0?.gateway}:${quoteCurrency}:${amount}`
+  const [quote, setQuote] = useState<{ key: string; data?: DepositQuote; error?: string }>()
+
+  // What the user will pay for that many dollars, fee included: re-asked as they type.
+  useEffect(() => {
+    if (!method0 || !quotable) return
+    const ctrl = new AbortController()
+    const timer = window.setTimeout(() => {
+      walletApi.quote(method0.gateway, amount, quoteCurrency, ctrl.signal).then(
+        (data) => setQuote({ key: quoteKey, data }),
+        (err) => !ctrl.signal.aborted && setQuote({ key: quoteKey, error: errorMessage(err) })
+      )
+    }, 350)
+    return () => {
+      window.clearTimeout(timer)
+      ctrl.abort()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quoteKey, quotable])
+  const currentQuote = quotable && quote?.key === quoteKey ? quote : undefined
+
   const header = (
     <div className="flex items-start gap-3 sm:gap-4">
       <div className="flex size-[36px] shrink-0 items-center justify-center rounded-lg bg-accent sm:size-[46px]">
@@ -171,22 +224,20 @@ function AddFunds() {
 
   const method = methods.find((m) => m.gateway === MODE_GATEWAY[mode]) ?? methods[0]
   const modes = (["local", "crypto"] as const).filter((m) => methods.some((x) => x.gateway === MODE_GATEWAY[m]))
-  const depositCurrency = mode === "crypto" ? "USD" : currency
+  const depositCurrency = quoteCurrency
   const fee = feeText(method)
-  const value = Number(amount)
+  const value = typed
 
   const submit = async () => {
     if (!value) return setAmountError("Enter an amount")
-    if (depositCurrency === "USD") {
-      if (value < Number(method.min_usd.amount)) return setAmountError(`Minimum deposit is ${formatMoney(method.min_usd)}`)
-      if (value > Number(method.max_usd.amount)) return setAmountError(`Maximum deposit is ${formatMoney(method.max_usd)}`)
-    }
+    if (value < Number(method.min_usd.amount)) return setAmountError(`Minimum deposit is ${formatMoney(method.min_usd)}`)
+    if (value > Number(method.max_usd.amount)) return setAmountError(`Maximum deposit is ${formatMoney(method.max_usd)}`)
     setAmountError(undefined)
     setBusy(true)
     try {
       const deposit = await walletApi.createDeposit({
         gateway: method.gateway,
-        amount,
+        usd_amount: amount,
         currency: depositCurrency,
         // The backend matches the coin upper-cased and the network lower-cased.
         ...(mode === "crypto" && coin
@@ -206,36 +257,51 @@ function AddFunds() {
     }
   }
 
+  const payLine = currentQuote?.data ? (
+    <>
+      You&apos;ll pay {depositCurrency === "USD" ? "" : "about "}
+      <span className="font-bold text-foreground">{formatPay(currentQuote.data.pay.amount, depositCurrency)}</span>
+    </>
+  ) : currentQuote?.error ? (
+    currentQuote.error
+  ) : quotable ? (
+    <span className="inline-flex items-center gap-1.5">
+      <Spinner className="size-3" /> Working out the price…
+    </span>
+  ) : (
+    `Enter ${formatMoney(method.min_usd)} to ${formatMoney(method.max_usd)}`
+  )
+  const quotedFee = currentQuote?.data && Number(currentQuote.data.fee.amount) > 0 ? currentQuote.data.fee : null
+
   const amountInput = (
-    <div className="flex flex-col gap-1.5 sm:gap-4">
-      <p className="font-satoshi text-[13px] font-bold text-foreground">Amount</p>
-      <div className="flex flex-col items-center justify-center gap-2 border-b border-card-border px-2.5 pb-2.5 sm:px-4 sm:pb-4">
-        <div className="flex items-baseline gap-1 text-foreground">
-          <span className="font-satoshi text-lg font-bold text-muted-foreground sm:text-xl">
-            {depositCurrency === "USD" ? "$" : depositCurrency}
-          </span>
-          <input
-            type="text"
-            inputMode="decimal"
-            placeholder="0"
-            aria-label="Amount"
-            value={amount}
-            onChange={(e) => {
-              const v = e.target.value
-              if (/^\d{0,10}(\.\d{0,2})?$/.test(v)) {
-                setAmount(v)
-                setAmountError(undefined)
-              }
-            }}
-            className="h-[36px] w-[160px] bg-transparent text-center font-satoshi text-[28px] leading-none font-bold text-foreground outline-none placeholder:text-muted-foreground/30 sm:h-[48px] sm:text-[40px]"
-          />
-        </div>
-        <p className="text-center font-satoshi text-[11px] text-muted-foreground sm:text-xs">
-          Min {formatMoney(method.min_usd)} · Max {formatMoney(method.max_usd)}
-          {depositCurrency !== "USD" && " (converted at our rate)"}
-        </p>
-        {amountError && <p className="text-center text-xs text-destructive">{amountError}</p>}
+    <div className="flex flex-col items-center justify-center gap-2 rounded-[20px] bg-gray20 px-3 py-5 sm:py-7">
+      <div className="flex items-baseline gap-1 text-foreground">
+        <span className="font-satoshi text-2xl font-bold text-muted-foreground sm:text-3xl">$</span>
+        <input
+          type="text"
+          inputMode="decimal"
+          placeholder="0"
+          aria-label="Amount in US dollars"
+          value={amount}
+          onChange={(e) => {
+            const v = e.target.value
+            if (/^\d{0,10}(\.\d{0,2})?$/.test(v)) {
+              setAmount(v)
+              setAmountError(undefined)
+            }
+          }}
+          className="h-[44px] w-[170px] bg-transparent text-center font-satoshi text-[34px] leading-none font-bold text-foreground outline-none placeholder:text-muted-foreground/30 sm:h-[56px] sm:text-[48px]"
+        />
       </div>
+      <p aria-live="polite" className="text-center font-satoshi text-xs text-muted-foreground sm:text-sm">
+        {payLine}
+      </p>
+      {quotedFee && (
+        <p className="text-center font-satoshi text-[11px] text-muted-foreground">
+          Includes a {formatMoney(quotedFee)} fee, so {formatMoney(currentQuote?.data?.receive)} lands in your wallet
+        </p>
+      )}
+      {amountError && <p className="text-center text-xs text-destructive">{amountError}</p>}
     </div>
   )
 
@@ -267,36 +333,32 @@ function AddFunds() {
         </div>
       )}
 
+      {amountInput}
+
       {mode === "local" ? (
-        <div className="flex flex-col gap-1.5 sm:gap-4">
-          <div className="flex items-center justify-between">
-            <p className="font-satoshi text-[13px] font-bold text-foreground sm:text-[16px]">Select currency</p>
-            <p className="font-satoshi text-[10px] text-muted-foreground sm:text-xs">One currency per deposit</p>
-          </div>
-          <div className="grid grid-cols-3 gap-1.5 sm:gap-4 sm:gap-y-2">
+        <div className="flex flex-col gap-2 sm:gap-3">
+          <p className="font-satoshi text-[13px] font-bold text-foreground sm:text-[16px]">Pay in</p>
+          <div className="scrollbar-thin -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
             {method.currencies.map((code) => {
               const info = CURRENCY_INFO[code] ?? { name: code }
               return (
                 <button
                   key={code}
                   type="button"
+                  title={info.name}
+                  aria-pressed={currency === code}
                   onClick={() => {
                     setCurrency(code)
                     setAmountError(undefined)
                   }}
-                  className={`flex h-auto min-h-[42px] items-center justify-center gap-1.5 rounded-[10px] border px-1.5 py-1 transition-all sm:min-h-[61px] ${
+                  className={`flex shrink-0 items-center gap-2 rounded-full py-1.5 pr-4 pl-1.5 font-satoshi text-[13px] font-bold transition-all sm:text-[14px] ${
                     currency === code
-                      ? "border-primary bg-destructive-surface shadow-[0px_4px_25.6px_rgba(169,174,177,0.2)]"
-                      : "border-card-border bg-background shadow-[0px_4px_51.2px_0px_rgba(169,174,177,0.2)]"
+                      ? "bg-foreground text-background"
+                      : "bg-gray20 text-foreground hover:bg-gray20/70"
                   }`}
                 >
-                  <CodeBadge code={code} img={info.img} className="size-[16px] sm:size-[22px] md:size-[41px]" />
-                  <div className="flex flex-col items-start gap-0 text-left">
-                    <span className="font-satoshi text-[11px] font-bold text-foreground sm:text-[14px]">{code}</span>
-                    <span className="hidden font-satoshi text-[8px] leading-tight text-muted-foreground sm:block">
-                      {info.name}
-                    </span>
-                  </div>
+                  <CodeBadge code={code} img={info.img} className="size-7 sm:size-8" />
+                  {code}
                 </button>
               )
             })}
@@ -327,8 +389,6 @@ function AddFunds() {
         </div>
       )}
 
-      {amountInput}
-
       <div className="flex items-start gap-1.5 rounded-[10px] border border-primary bg-destructive-surface p-2.5 sm:p-[14px]">
         <I_081f019 className="mt-0.5 size-4.5 shrink-0 text-primary sm:size-6" />
         <div className="flex flex-col gap-0.5 text-[10.5px] sm:text-xs">
@@ -347,7 +407,7 @@ function AddFunds() {
           onClick={() => void submit()}
           className="flex w-full items-center justify-center rounded-[75px] bg-primary py-2.5 font-satoshi text-[13px] font-medium text-white transition-all hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:py-4 sm:text-[14px]"
         >
-          {busy ? <Spinner /> : "Continue to payment"}
+          {busy ? <Spinner /> : value ? `Add ${formatMoney({ amount, currency: "USD" })}` : "Continue to payment"}
         </button>
         <div className="flex items-center gap-1 text-foreground">
           <I_2165eca />
