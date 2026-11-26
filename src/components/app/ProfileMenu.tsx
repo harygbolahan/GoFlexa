@@ -15,7 +15,7 @@ export function ProfileMenu({ onNavigate, onLogout }: { onNavigate?: () => void;
   const links = [
     { to: "/account", label: "Profile", Icon: ProfileIcon, show: true },
     { to: "/account/settings", label: "Settings", Icon: SettingsNavIcon, show: true },
-    { to: "/account/plans", label: "Plans", Icon: PlansNavIcon, show: true },
+    { to: "/account/levels", label: "Levels", Icon: PlansNavIcon, show: true },
     { to: "/account/developer", label: "Developer API", Icon: CodeNavIcon, show: devApiEnabled(config) },
     { to: "/referral", label: "Referral", Icon: ReferralNavIcon, show: referralsEnabled(config) },
     { to: "/account/support", label: "Support", Icon: SupportNavIcon, show: true },

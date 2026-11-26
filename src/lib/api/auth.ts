@@ -8,7 +8,12 @@ export interface User {
   email: string
   email_verified: boolean
   phone: string | null
-  tier: string
+  /** The spend level, worked out from total_spent. */
+  level: { key: string; name: string; discount_pct: string }
+  /** USD paid for orders, less refunds. */
+  total_spent: { amount: string; currency: string }
+  /** Developer API access, granted by an approved request. */
+  api_enabled: boolean
   status: string
   roles: { is_admin: boolean; is_assistant: boolean }
   two_factor_enabled: boolean

@@ -43,8 +43,6 @@ export interface PublicConfig {
   }
   devapi?: {
     enabled?: boolean
-    /** Tier keys that may create developer tokens. */
-    allowed_tiers?: string[]
     rate_per_minute?: number
     /** Whether the "request API access" form is open. */
     request_enabled?: boolean
@@ -52,8 +50,10 @@ export interface PublicConfig {
     min_balance_usd?: string
   }
   referrals?: { enabled?: boolean }
-  /** name_{tier}, benefits_{tier}, upgrade_price_{tier}, upgrade_enabled. */
-  tiers?: Record<string, unknown>
+  /** Spend levels, lowest first (amounts are USD decimal strings). */
+  levels?: {
+    list?: { key: string; name: string; min_spend: string; discount_pct: string; benefits: string[] }[]
+  }
   support?: {
     categories?: { key: string; label: string }[]
     max_attachments?: number
@@ -98,20 +98,6 @@ export const emailVerificationRequired = (c: PublicConfig | null) =>
   c?.auth?.require_email_verification ?? true
 export const registrationOpen = (c: PublicConfig | null) => c?.features?.registration_open ?? true
 
-const DEFAULT_TIER_NAMES: Record<string, string> = {
-  end_user: "End User",
-  reseller: "Reseller",
-  api_user: "API User",
-}
-
-/** The admin-set display name of a tier. */
-export function tierName(c: PublicConfig | null, tier: string): string {
-  const name = c?.tiers?.[`name_${tier}`]
-  return typeof name === "string" && name ? name : (DEFAULT_TIER_NAMES[tier] ?? tier)
-}
-
-/** Tiers that include the developer API (backend default: API User only). */
-export const apiTiers = (c: PublicConfig | null): string[] => c?.devapi?.allowed_tiers ?? ["api_user"]
 export const devApiEnabled = (c: PublicConfig | null) => c?.devapi?.enabled ?? true
 export const apiAccessRequestsOpen = (c: PublicConfig | null) => devApiEnabled(c) && (c?.devapi?.request_enabled ?? true)
 export const apiAccessMinBalance = (c: PublicConfig | null) => Number(c?.devapi?.min_balance_usd ?? 20)

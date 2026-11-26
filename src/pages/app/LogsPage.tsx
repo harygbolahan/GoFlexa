@@ -41,7 +41,7 @@ export function LogsPage() {
   const [platformSearch, setPlatformSearch] = useState("")
   const [search, setSearch] = useState("")
   const [q, setQ] = useState("")
-  const [sort, setSort] = useState<ListingSort>("price_asc")
+  const [sort, setSort] = useState<ListingSort>("price_desc")
   const [version, setVersion] = useState(0)
   const [buying, setBuying] = useState<AccountListing | null>(null)
 

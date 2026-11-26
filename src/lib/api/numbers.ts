@@ -12,7 +12,8 @@ export interface NumberServer {
   color: string | null
   supports: { verification: boolean; rental: boolean }
   /** Empty for servers with no country choice (US-only suppliers). */
-  countries: { code: string; name: string }[]
+  /** Popular countries come first; `iso` is the two-letter code for the flag (null when unknown). */
+  countries: { code: string; name: string; iso: string | null; popular: boolean }[]
 }
 
 /** GET /numbers/catalog — one service, with the signed-in buyer's price. */
@@ -22,6 +23,10 @@ export interface CatalogItem {
   type: "verification" | "rental"
   country: string | null
   country_name: string | null
+  /** Two-letter ISO code for the flag. */
+  iso: string | null
+  /** The admin put this service first. */
+  popular: boolean
   operator: string | null
   /** null when the supplier only prices at purchase: ask /numbers/price. */
   price: ApiMoney | null

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { Fragment, useEffect, useMemo, useState } from "react"
 import { Dialog } from "radix-ui"
 import { Spinner } from "@/components/auth/Spinner"
 import { I_1b74c57, I_a29f93f } from "@/components/icons/gen"
@@ -10,6 +10,10 @@ export interface PickerItem {
   hint?: string
   /** Optional leading image. */
   image?: string
+  /** Optional leading element (a flag, a logo); shown instead of `image`. */
+  leading?: React.ReactNode
+  /** A heading the row sits under ("Popular", "All countries"); shown when the heading changes. */
+  section?: string
 }
 
 interface PickerModalProps {
@@ -68,6 +72,9 @@ export function PickerModal({
     return (needle ? items.filter((i) => i.label.toLowerCase().includes(needle)) : items).slice(0, limit)
   }, [items, q, limit, onSearch])
 
+  // Headings only while browsing: a search result is one flat list, and a lone heading says nothing.
+  const showSections = !q.trim() && new Set(rows.map((r) => r.section).filter(Boolean)).size > 1
+
   return (
     <Dialog.Root open={open} onOpenChange={(o) => !o && onClose()}>
       <Dialog.Portal>
@@ -118,17 +125,21 @@ export function PickerModal({
               ) : (
                 rows.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">{emptyText}</p>
               )}
-              {!error && !loading && rows.map((it) => (
-                <button
-                  key={it.id}
-                  type="button"
-                  onClick={() => onPick(it)}
-                  className="flex items-center gap-2 rounded-xl border border-border-light px-4 py-3 text-left font-satoshi text-sm text-foreground hover:border-primary"
-                >
-                  {it.image && <img src={it.image} alt="" className="size-5 rounded-full object-cover" />}
-                  <span className="flex-1">{it.label}</span>
-                  {it.hint && <span className="text-xs text-muted-foreground">{it.hint}</span>}
-                </button>
+              {!error && !loading && rows.map((it, index) => (
+                <Fragment key={it.id}>
+                  {showSections && it.section && it.section !== rows[index - 1]?.section && (
+                    <p className="px-1 pt-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">{it.section}</p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onPick(it)}
+                    className="flex items-center gap-2.5 rounded-xl border border-border-light px-4 py-3 text-left font-satoshi text-sm text-foreground hover:border-primary"
+                  >
+                    {it.leading ?? (it.image && <img src={it.image} alt="" className="size-5 rounded-full object-cover" />)}
+                    <span className="flex-1">{it.label}</span>
+                    {it.hint && <span className="text-xs text-muted-foreground">{it.hint}</span>}
+                  </button>
+                </Fragment>
               ))}
               {!error && !loading && hasMore && onLoadMore && (
                 <button

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { toast } from "react-toastify"
 import { I_18a6e45, I_4235ee4, I_7926f34, I_f219f2d } from "@/components/icons/gen"
+import { Flag } from "@/components/app/Flag"
 import { PickerModal } from "@/components/app/PickerModal"
 import { Spinner } from "@/components/auth/Spinner"
 import { useApp } from "@/context/AppContext"
@@ -16,6 +17,12 @@ import {
 } from "@/lib/api/numbers"
 import { formatMoney, toNumber } from "@/lib/api/wallet"
 import { VERIFY_EMAIL_PATH } from "@/lib/authRedirect"
+import { PlatformIcon, tileForCategory } from "@/pages/app/boost/platforms"
+
+/** The logo of a service, found by its name (a lettered tile when we have no logo for it). */
+function ServiceLogo({ name, className = "size-7" }: { name: string; className?: string }) {
+  return <PlatformIcon platform={tileForCategory(name, null)} className={className} />
+}
 
 /** Accent of a server card, by the colour name the admin picked (literal classes so Tailwind keeps them). */
 const SERVER_COLORS: Record<string, string> = {
@@ -75,12 +82,15 @@ function SelectButton({
   placeholder,
   disabled,
   onClick,
+  leading,
 }: {
   label: string
   value: string | null
   placeholder: string
   disabled?: boolean
   onClick: () => void
+  /** A flag or logo shown before the chosen value. */
+  leading?: React.ReactNode
 }) {
   return (
     <div className="flex w-full flex-col gap-1.5">
@@ -89,8 +99,9 @@ function SelectButton({
         type="button"
         disabled={disabled}
         onClick={onClick}
-        className="flex w-full items-center justify-between rounded-lg border border-border-light px-4 py-3.5 text-left disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex w-full items-center gap-2.5 rounded-lg border border-border-light px-4 py-3.5 text-left disabled:cursor-not-allowed disabled:opacity-50"
       >
+        {value && leading}
         <span className={`flex-1 font-satoshi text-[15px] ${value ? "text-foreground" : "text-muted-foreground"}`}>
           {value ?? placeholder}
         </span>
@@ -286,7 +297,13 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
 
   const serverItems = useMemo(() => (servers ?? []).map((s) => ({ id: String(s.id), label: s.label })), [servers])
   const countryItems = useMemo(
-    () => (server?.countries ?? []).map((c) => ({ id: c.code, label: c.name || c.code })),
+    () =>
+      (server?.countries ?? []).map((c) => ({
+        id: c.code,
+        label: c.name || c.code,
+        leading: <Flag iso={c.iso} />,
+        section: c.popular ? "Popular" : "All countries",
+      })),
     [server]
   )
   const serviceItems = useMemo(
@@ -294,6 +311,8 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
       (services?.items ?? []).map((i) => ({
         id: catalogKey(i),
         label: i.operator ? `${i.name} (${i.operator})` : i.name,
+        leading: <ServiceLogo name={i.name} />,
+        section: i.popular ? "Popular" : "All services",
         hint: !i.in_stock ? "Out of stock" : i.price ? formatMoney(i.price) : "Price at checkout",
       })),
     [services]
@@ -311,7 +330,8 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
     }
   }
 
-  const countryName = server?.countries.find((c) => c.code === country)?.name ?? country
+  const pickedCountry = server?.countries.find((c) => c.code === country)
+  const countryName = pickedCountry?.name ?? country
 
   let body: React.ReactNode
   if (loadError) {
@@ -353,6 +373,7 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
             <SelectButton
               label="Country"
               value={countryName}
+              leading={<Flag iso={pickedCountry?.iso} />}
               placeholder="Select a country"
               onClick={() => setPicker("country")}
             />
@@ -360,6 +381,7 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
           <SelectButton
             label="Service"
             value={item ? (item.operator ? `${item.name} (${item.operator})` : item.name) : null}
+            leading={item ? <ServiceLogo name={item.name} /> : undefined}
             placeholder={
               !canLoadCatalog
                 ? "Select a country first"

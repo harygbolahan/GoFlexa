@@ -11,7 +11,7 @@ import {
 } from "@/components/app/navIcons"
 import { useApp } from "@/context/AppContext"
 import { useAuth } from "@/context/AuthContext"
-import { devApiEnabled, referralsEnabled, tierName, usePublicConfig } from "@/lib/api/config"
+import { devApiEnabled, referralsEnabled, usePublicConfig } from "@/lib/api/config"
 import { ordersApi } from "@/lib/api/orders"
 import { referralsApi, type ReferralSummary } from "@/lib/api/referrals"
 import { CopyButton } from "@/pages/app/developer/CopyButton"
@@ -66,11 +66,11 @@ export function ProfilePage() {
   if (!user) return null
 
   const name = user.full_name || user.username
-  const plan = tierName(config, user.tier)
-  const isTopTier = user.tier === "api_user"
+  const discount = Number(user.level.discount_pct)
+  const levelHint = discount > 0 ? `${discount}% off every service` : "Spend more, pay less"
 
   const shortcuts = [
-    { to: "/account/plans", label: "Plans", hint: isTopTier ? "You're on our top plan" : "Lower prices on everything", Icon: PlansNavIcon, show: true },
+    { to: "/account/levels", label: "Levels", hint: levelHint, Icon: PlansNavIcon, show: true },
     { to: "/account/developer", label: "Developer API", hint: "Buy from your own code", Icon: CodeNavIcon, show: devApiEnabled(config) },
     { to: "/account/support", label: "Support", hint: "Help with an order or deposit", Icon: SupportNavIcon, show: true },
   ].filter((s) => s.show)
@@ -85,7 +85,13 @@ export function ProfilePage() {
               <h1 className="truncate font-clash text-lg leading-tight font-semibold md:text-2xl">{name}</h1>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
                 <span className="truncate">@{user.username}</span>
-                <span className="rounded-full bg-primary/10 px-2 py-px text-[11px] font-semibold text-primary">{plan}</span>
+                <Link
+                  to="/account/levels"
+                  className="rounded-full bg-primary/10 px-2 py-px text-[11px] font-semibold text-primary hover:bg-primary/15"
+                >
+                  {user.level.name}
+                  {discount > 0 && ` · ${discount}% off`}
+                </Link>
                 <span
                   className={`rounded-full px-2 py-px text-[11px] font-semibold ${
                     user.two_factor_enabled ? "bg-success/15 text-success" : "bg-warning-surface text-warning"
@@ -96,15 +102,13 @@ export function ProfilePage() {
               </div>
             </div>
           </div>
-          <div className={`grid gap-2 ${isTopTier ? "grid-cols-1" : "grid-cols-2"} md:flex md:flex-wrap`}>
+          <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap">
             <Link to="/account/settings" className="appOutlineBtn w-full! py-1.5! text-[13px]! md:w-auto! md:py-2! md:text-sm!">
               Edit profile
             </Link>
-            {!isTopTier && (
-              <Link to="/account/plans" className="appBtn w-full! py-1.5! text-[13px]! md:w-auto! md:py-2! md:text-sm!">
-                Upgrade plan
-              </Link>
-            )}
+            <Link to="/account/levels" className="appBtn w-full! py-1.5! text-[13px]! md:w-auto! md:py-2! md:text-sm!">
+              See my level
+            </Link>
           </div>
         </div>
 

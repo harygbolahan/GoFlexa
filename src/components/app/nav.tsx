@@ -75,7 +75,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: "/account", label: "Profile", Icon: ProfileIcon },
       { to: "/referral", label: "Referral", Icon: ReferralNavIcon, when: referralsEnabled },
-      { to: "/account/plans", label: "Plans", Icon: PlansNavIcon },
+      { to: "/account/levels", label: "Levels", Icon: PlansNavIcon },
       { to: "/account/developer", label: "Developer API", Icon: CodeNavIcon, when: devApiEnabled },
       { to: "/account/support", label: "Support", Icon: SupportNavIcon },
       { to: "/tutorials", label: "Tutorials", Icon: TutorialsNavIcon, when: tutorialsEnabled },

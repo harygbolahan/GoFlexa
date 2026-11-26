@@ -60,7 +60,7 @@ import { SettingsPage } from "@/pages/app/SettingsPage"
 import { SupportPage } from "@/pages/app/SupportPage"
 import { ProfilePage } from "@/pages/app/ProfilePage"
 import { DeveloperPage } from "@/pages/app/DeveloperPage"
-import { UpgradePage } from "@/pages/app/UpgradePage"
+import { LevelsPage } from "@/pages/app/LevelsPage"
 import { DevelopersPage } from "@/pages/developers/DevelopersPage"
 import { SellerPage } from "@/pages/app/SellerPage"
 import { BecomeMerchantContent } from "@/pages/landing/BecomeMerchantContent"
@@ -257,7 +257,7 @@ export function App() {
                   <Route path="/my-purchase" element={<OrdersPage />} />
                   <Route path="/account" element={<ProfilePage />} />
                   <Route path="/account/settings" element={<SettingsPage />} />
-                  <Route path="/account/plans" element={<UpgradePage />} />
+                  <Route path="/account/levels" element={<LevelsPage />} />
                   <Route path="/account/developer" element={<DeveloperPage />} />
                   <Route path="/account/support" element={<SupportPage />} />
                 </Route>
@@ -289,7 +289,8 @@ export function App() {
                   path="/account/account-setting"
                   element={<Redirect to="/account/settings" />}
                 />
-                <Route path="/account/upgrade" element={<Redirect to="/account/plans" />} />
+                <Route path="/account/upgrade" element={<Redirect to="/account/levels" />} />
+                <Route path="/account/plans" element={<Redirect to="/account/levels" />} />
                 <Route path="/orders" element={<Redirect to="/my-purchase" />} />
                 <Route
                   path="/premium"

@@ -18,7 +18,6 @@ export const TAG_LABEL: Record<string, string> = {
   data: "Data",
   esim: "eSIM",
   accounts: "Accounts",
-  tiers: "Tiers",
 }
 
 export const tagLabel = (tag: string) => TAG_LABEL[tag] ?? tag.charAt(0).toUpperCase() + tag.slice(1)

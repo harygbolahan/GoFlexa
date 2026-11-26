@@ -45,10 +45,10 @@ export function DeveloperPage() {
     []
   )
 
-  // Reload when the tier changes (e.g. after an upgrade in another tab).
+  // Reload when access changes (e.g. approved while this tab was open).
   useEffect(() => {
     void load()
-  }, [load, user?.tier])
+  }, [load, user?.api_enabled])
 
   return (
     <div className="acct-wrap">

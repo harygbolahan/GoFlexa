@@ -4,7 +4,6 @@ import { BrandLogo } from "@/components/BrandLogo"
 import { Spinner } from "@/components/auth/Spinner"
 import { useAuth } from "@/context/AuthContext"
 import { API_BASE_URL } from "@/lib/api/client"
-import { apiTiers, tierName, usePublicConfig } from "@/lib/api/config"
 import { ABILITY_LABEL, loadOpenApi, OPENAPI_URL, type DeveloperAbility, type OpenApiDocument } from "@/lib/api/developer"
 import { CopyButton } from "@/pages/app/developer/CopyButton"
 import { CodePanel, Endpoint, MethodBadge, type Language } from "./Endpoint"
@@ -296,9 +295,7 @@ function Guides({
   language: Language
   onLanguage: (l: Language) => void
 }) {
-  const config = usePublicConfig()
   const dev = spec["x-developer"]
-  const plans = apiTiers(config).map((t) => tierName(config, t)).join(" or ")
   const errors = spec["x-error-codes"] ?? []
   const errorGroups = [...new Set(errors.map((e) => e.group))]
   const firstCall = {
@@ -318,11 +315,11 @@ function Guides({
             and add funds to your wallet. The API spends the same balance as the app.
           </li>
           <li>
-            Move to the <strong>{plans}</strong> plan on the{" "}
-            <Link className="font-medium text-primary hover:underline" to="/account/plans">
-              Plans
-            </Link>{" "}
-            page. API access comes with it.
+            Ask for API access under{" "}
+            <Link className="font-medium text-primary hover:underline" to="/account/developer">
+              Account → Developer API
+            </Link>
+            . It's free; it needs a minimum wallet balance and our approval.
           </li>
           <li>
             Create a token under{" "}
