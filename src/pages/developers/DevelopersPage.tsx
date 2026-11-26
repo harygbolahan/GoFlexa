@@ -249,7 +249,7 @@ function Intro({ spec }: { spec: OpenApiDocument }) {
     <section className="max-w-3xl space-y-4">
       <h1 className="font-clash text-3xl font-semibold md:text-4xl">{spec.info.title}</h1>
       <p className="text-lg text-muted-foreground">
-        Buy foreign numbers, social boosts, data bundles, eSIMs and accounts from your own app, bot or shop. Every
+        Buy social media accounts, foreign numbers, social boosts and eSIMs from your own app, bot or shop. Every
         purchase is paid from your wallet, at your plan's prices.
       </p>
       <div className="space-y-1.5">

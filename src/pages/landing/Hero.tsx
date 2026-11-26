@@ -50,13 +50,13 @@ export function Hero({ onOpenApp }: { onOpenApp: () => void }) {
       <div className="relative container mx-auto grid grid-cols-1 items-center gap-14 px-4 lg:grid-cols-2 lg:px-6">
         <div className="text-center lg:text-left">
           <span className="mx-auto inline-flex rounded-full border border-PortlandOrange/30 bg-white px-4 py-1.5 text-sm font-medium text-PortlandOrange lg:mx-0 dark:bg-white/5">
-            Numbers · Boosting · Data &amp; airtime
+            Social accounts · Numbers · Boosting · Data &amp; airtime
           </span>
           <h1 className="mt-6 font-clash text-[42px] leading-[1.1] font-semibold tracking-tight sm:text-5xl lg:text-[64px]">
             One wallet for the digital services you use every day
           </h1>
           <p className="mx-auto mt-6 max-w-xl text-base leading-7 font-medium text-StormDust lg:mx-0 lg:text-lg dark:text-white/80">
-            Get verification numbers, grow your social accounts, and top up data and airtime. Fund your {brand.name}{" "}
+            Buy verified social media accounts, get verification numbers, grow your socials, and top up data and airtime. Fund your {brand.name}{" "}
             wallet once, pay for everything from it, and get refunded automatically when an order can't be delivered.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">

@@ -54,6 +54,35 @@ interface Props {
   onChange: (order: AccountOrder) => void
 }
 
+/** What the supplier says these accounts are and how their data is laid out; long text starts folded. */
+function OrderDescription({ text }: { text: string }) {
+  const [expanded, setExpanded] = useState(false)
+  const long = text.length > 200 || text.split("\n").length > 4
+
+  return (
+    <div className="rounded-lg bg-gray20 px-4 py-3">
+      <p className="text-xs font-semibold text-foreground">About these accounts</p>
+      <p
+        className={`mt-1 text-xs leading-relaxed break-words whitespace-pre-line text-muted-foreground ${
+          expanded ? "" : "line-clamp-4"
+        }`}
+      >
+        {text}
+      </p>
+      {long && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((e) => !e)}
+          className="mt-1 text-xs font-medium text-primary hover:underline"
+        >
+          {expanded ? "Show less" : "Show more"}
+        </button>
+      )}
+    </div>
+  )
+}
+
 /** An accounts order: each delivered login with copy buttons, and reporting a faulty one under warranty. */
 export function AccountOrderDetail({ order, onChange }: Props) {
   const d = order.details
@@ -102,6 +131,8 @@ export function AccountOrderDetail({ order, onChange }: Props) {
           {ORDER_STATUS_LABEL[order.status]}
         </span>
       </div>
+
+      {d?.description && <OrderDescription text={d.description} />}
 
       {d?.warranty_until && (
         <p className={`rounded-lg px-4 py-3 text-xs ${d.under_warranty ? "bg-success-surface text-success" : "bg-gray20 text-muted-foreground"}`}>

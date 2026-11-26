@@ -9,7 +9,7 @@ const STEPS = [
   {
     Icon: MousePointerClick,
     title: "Choose a service",
-    text: "Pick a number, a boost, or a data or airtime top-up. The price is shown up front and taken from your wallet when you confirm.",
+    text: "Pick a social media account, a number, a boost, or a data or airtime top-up. The price is shown up front and taken from your wallet when you confirm.",
   },
   {
     Icon: PackageCheck,

@@ -54,10 +54,10 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Services",
     items: [
       { to: "/home", label: "Home", Icon: HomeIcon },
+      { to: "/logs", label: "Verified Social Media Accounts", Icon: LogsIcon, when: logsEnabled },
       { to: "/sms-service", label: "SMS Service", Icon: SmsIcon },
       { to: "/boost", label: "Boost", Icon: BoostIcon },
       { to: "/sim", label: "Data & Airtime", Icon: SimIcon },
-      { to: "/logs", label: "Logs", Icon: LogsIcon, when: logsEnabled },
       { to: "/esim", label: "eSIM", Icon: EsimIcon, also: ["/esim/compatibility"], service: "esim" },
       { to: "/proxy", label: "Proxy", Icon: ProxyIcon, service: "proxy" },
       { to: "/giftcards", label: "Giftcard", Icon: GiftcardIcon, service: "giftcards" },

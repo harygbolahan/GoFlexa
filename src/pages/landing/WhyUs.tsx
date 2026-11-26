@@ -5,7 +5,7 @@ const REASONS = [
   {
     Icon: Wallet,
     title: "One wallet",
-    text: "Fund once and pay for numbers, boosts and top-ups from the same balance.",
+    text: "Fund once and pay for accounts, numbers, boosts and top-ups from the same balance.",
   },
   {
     Icon: RefreshCcw,

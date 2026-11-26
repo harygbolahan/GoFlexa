@@ -34,6 +34,8 @@ export interface AccountCredential {
 export interface AccountOrder extends Order {
   details?: {
     listing: string | null
+    /** The supplier's description of the accounts, with line breaks; null when there is none. */
+    description?: string | null
     quantity: number
     delivered: number
     warranty_until: string | null
@@ -56,6 +58,8 @@ export interface AccountCategory {
   icon: string | null
   display_order: number
   listings: number
+  /** The admin put it in the popular list; the list is already in that order. */
+  popular?: boolean
 }
 
 /** A detail the buyer supplies when ordering (e.g. a username to attach the account to). */
@@ -85,7 +89,7 @@ export interface AccountListing {
   warranty_hours: number | null
 }
 
-export type ListingSort = "price_asc" | "price_desc" | "stock" | "newest"
+export type ListingSort = "mixed" | "price_asc" | "price_desc" | "stock" | "newest"
 
 export interface ListingQuery {
   category?: number | null

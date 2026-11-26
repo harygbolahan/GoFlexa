@@ -48,10 +48,10 @@ export const LEGAL: Record<LegalDoc, LegalContent> = {
           "{brand} lets you buy digital services and pay for them from a prepaid wallet. Depending on what is switched on at the time, this includes:",
         ],
         bullets: [
+          "Verified social media accounts, with credentials delivered to your orders.",
           "Virtual phone numbers for receiving SMS verification codes.",
           "Social media boosting such as followers, likes and views.",
           "Mobile data and airtime top-ups.",
-          "Logs and ready-made accounts, with credentials delivered to your orders.",
           "eSIM, proxies and gift cards, which are labelled \"coming soon\" until they launch.",
           "A developer API for approved accounts.",
         ],
@@ -252,6 +252,14 @@ export const LEGAL: Record<LegalDoc, LegalContent> = {
         ],
       },
       {
+        title: "Verified social media accounts",
+        bullets: [
+          "If fewer accounts are delivered than you ordered, the undelivered share is refunded.",
+          "Each product shows a warranty period, usually 24 hours from delivery. If a delivered account is invalid within that period, report it through a support ticket with your order reference. After review we will replace it or refund its price.",
+          "Outside the warranty period, or when an account stops working because of how it was used, no refund is given.",
+        ],
+      },
+      {
         title: "Verification numbers",
         bullets: [
           "If no code arrives before the number expires, the order is cancelled and refunded automatically.",
@@ -276,14 +284,6 @@ export const LEGAL: Record<LegalDoc, LegalContent> = {
           "If the network or supplier refuses the top-up, you are refunded automatically.",
           "If the outcome is unclear, we check with the supplier before deciding, so the order may stay pending for a short while. It is refunded if it failed and completed if it went through.",
           "A top-up sent to the wrong number or network because of a mistake in the details you entered cannot be refunded once it has been delivered.",
-        ],
-      },
-      {
-        title: "Logs and accounts",
-        bullets: [
-          "If fewer accounts are delivered than you ordered, the undelivered share is refunded.",
-          "Each product shows a warranty period, usually 24 hours from delivery. If a delivered account is invalid within that period, report it through a support ticket with your order reference. After review we will replace it or refund its price.",
-          "Outside the warranty period, or when an account stops working because of how it was used, no refund is given.",
         ],
       },
       {

@@ -18,6 +18,7 @@ import { BuyListing } from "@/pages/app/accounts/BuyListing"
 import { PlatformIcon, tileForCategory } from "@/pages/app/boost/platforms"
 
 const SORTS: { value: ListingSort; label: string }[] = [
+  { value: "mixed", label: "Mixed: high and low together" },
   { value: "price_asc", label: "Price: low to high" },
   { value: "price_desc", label: "Price: high to low" },
   { value: "stock", label: "Most in stock" },
@@ -40,7 +41,7 @@ export function LogsPage() {
   const [platformSearch, setPlatformSearch] = useState("")
   const [search, setSearch] = useState("")
   const [q, setQ] = useState("")
-  const [sort, setSort] = useState<ListingSort>("price_desc")
+  const [sort, setSort] = useState<ListingSort>("mixed")
   const [version, setVersion] = useState(0)
   const [buying, setBuying] = useState<AccountListing | null>(null)
 
@@ -78,7 +79,7 @@ export function LogsPage() {
   if (config && !logsEnabled(config)) {
     return (
       <div className="flex w-full flex-col items-center gap-2 py-24 text-center">
-        <h1 className="font-satoshi text-xl font-bold text-foreground">Logs & accounts isn't available</h1>
+        <h1 className="font-satoshi text-xl font-bold text-foreground">Verified Social Media Accounts isn't available</h1>
         <p className="text-sm text-muted-foreground">This service is switched off right now. Please check back later.</p>
         <Link to="/home" className="appOutlineBtn mt-3">
           Back to home
@@ -158,7 +159,7 @@ export function LogsPage() {
           <I_7926f34 className="size-4" />
         </button>
         <h1 className="font-satoshi text-base font-bold text-foreground md:text-2xl lg:text-[32px]">
-          {selected ? platformLabel(selected.name) : "Logs & accounts"}
+          {selected ? platformLabel(selected.name) : "Verified Social Media Accounts"}
         </h1>
       </div>
       <Link
@@ -197,9 +198,10 @@ export function LogsPage() {
     } else if (platforms.length === 0) {
       grid = <p className="py-10 text-center text-sm text-muted-foreground">No platform matches your search.</p>
     } else {
-      grid = (
+      const popularFirst = !needle && platforms.some((c) => c.popular) && platforms.some((c) => !c.popular)
+      const tiles = (list: AccountCategory[]) => (
         <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
-          {platforms.map((c) => (
+          {list.map((c) => (
             <button
               key={c.id}
               type="button"
@@ -214,6 +216,20 @@ export function LogsPage() {
             </button>
           ))}
         </div>
+      )
+      grid = popularFirst ? (
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Popular</p>
+            {tiles(platforms.filter((c) => c.popular))}
+          </div>
+          <div className="flex flex-col gap-2">
+            <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">All platforms</p>
+            {tiles(platforms.filter((c) => !c.popular))}
+          </div>
+        </div>
+      ) : (
+        tiles(platforms)
       )
     }
 

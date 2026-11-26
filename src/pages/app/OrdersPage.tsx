@@ -40,11 +40,11 @@ const TABS: { id: string; label: string; statuses?: OrderStatus[] }[] = [
 ]
 
 const VERTICALS: { id: Vertical; Icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: "logs", Icon: MarketplaceIcon },
   { id: "numbers", Icon: SmsIcon },
   { id: "boosting", Icon: BoostIcon },
   { id: "data", Icon: SimIcon },
   { id: "esim", Icon: EsimIcon },
-  { id: "logs", Icon: MarketplaceIcon },
 ]
 const ICON = Object.fromEntries(VERTICALS.map((v) => [v.id, v.Icon])) as Record<Vertical, React.ComponentType<{ className?: string }>>
 

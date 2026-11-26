@@ -22,6 +22,7 @@ import {
   type SoonService,
 } from "@/lib/api/config"
 import { SOON_CONTENT } from "@/pages/app/soon/services"
+import { AnnouncementPopup } from "@/components/app/AnnouncementPopup"
 import { ordersApi, ORDER_STATUS_LABEL, VERTICAL_LABEL, type Order } from "@/lib/api/orders"
 import { formatMoney } from "@/lib/api/wallet"
 import { shortDate } from "@/mock/helpers"
@@ -35,6 +36,13 @@ const SERVICES: {
   feature: Feature
   Icon: React.ComponentType<{ className?: string }>
 }[] = [
+  {
+    to: "/logs",
+    title: "Verified Social Media Accounts",
+    text: "Ready-made verified social media accounts",
+    feature: "logs",
+    Icon: LogsIcon,
+  },
   {
     to: "/sms-service",
     title: "SMS numbers",
@@ -55,13 +63,6 @@ const SERVICES: {
     text: "Data bundles for Nigerian numbers",
     feature: "data",
     Icon: I_0f2345a,
-  },
-  {
-    to: "/logs",
-    title: "Logs & accounts",
-    text: "Ready-made social, email and gaming accounts",
-    feature: "logs",
-    Icon: LogsIcon,
   },
 ]
 
@@ -139,6 +140,7 @@ export function HomePage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <AnnouncementPopup />
       <div className="flex flex-col gap-1">
         <h1 className="text-xl leading-tight font-semibold text-foreground md:text-[28px] lg:text-3xl lg:leading-9">
           Welcome back{firstName ? `, ${firstName}` : ""} 👋

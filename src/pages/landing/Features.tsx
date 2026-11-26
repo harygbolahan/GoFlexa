@@ -14,6 +14,12 @@ interface Service {
 
 const SERVICES: Service[] = [
   {
+    title: "Verified Social Media Accounts",
+    text: "Ready-made verified social media accounts, with credentials delivered to your orders as soon as you pay.",
+    Icon: KeyRound,
+    key: "logs",
+  },
+  {
     title: "SMS verification numbers",
     text: "Receive codes for apps and websites on numbers from many countries. If no code arrives, you're refunded automatically.",
     Icon: MessageSquareText,
@@ -30,12 +36,6 @@ const SERVICES: Service[] = [
     text: "Top up mobile data and airtime for your own line or for friends and family, delivered in moments.",
     Icon: Smartphone,
     key: "data",
-  },
-  {
-    title: "Logs & accounts",
-    text: "Ready-made accounts with credentials delivered to your orders as soon as you pay.",
-    Icon: KeyRound,
-    key: "logs",
   },
   {
     title: "eSIM",

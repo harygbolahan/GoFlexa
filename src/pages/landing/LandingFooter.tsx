@@ -27,7 +27,7 @@ export function LandingFooter({ onOpenApp }: { onOpenApp: () => void }) {
             </Link>
             <p className="max-w-sm text-base text-StormDust dark:text-white/70">
               {brand.footerText ??
-                `${brand.name} lets you buy verification numbers, social media boosts, and data and airtime from one wallet, with automatic refunds when an order can't be delivered.`}
+                `${brand.name} lets you buy verified social media accounts, verification numbers, social media boosts, and data and airtime from one wallet, with automatic refunds when an order can't be delivered.`}
             </p>
             {socials.length > 0 && (
               <div className="flex items-center gap-2">
