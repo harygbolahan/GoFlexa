@@ -6,7 +6,6 @@ import { Spinner } from "@/components/auth/Spinner"
 import { useApp } from "@/context/AppContext"
 import {
   accountsApi,
-  formatWarranty,
   type AccountCategory,
   type AccountListing,
   type ListingSort,
@@ -159,7 +158,7 @@ export function LogsPage() {
           <I_7926f34 className="size-4" />
         </button>
         <h1 className="font-satoshi text-base font-bold text-foreground md:text-2xl lg:text-[32px]">
-          {selected ? selected.name : "Logs & accounts"}
+          {selected ? platformLabel(selected.name) : "Logs & accounts"}
         </h1>
       </div>
       <Link
@@ -208,7 +207,7 @@ export function LogsPage() {
               className="group flex flex-col items-center gap-2 rounded-2xl border border-border-light p-3 text-center transition hover:border-primary/40 hover:bg-primary/5 lg:p-4"
             >
               <PlatformIcon platform={tileForCategory(c.name, c.icon)} />
-              <span className="line-clamp-2 w-full text-xs font-medium text-foreground">{c.name}</span>
+              <span className="line-clamp-2 w-full text-xs font-medium text-foreground">{platformLabel(c.name)}</span>
               <span className="text-[10px] text-muted-foreground">
                 {c.listings.toLocaleString()} {c.listings === 1 ? "listing" : "listings"}
               </span>
@@ -248,7 +247,7 @@ export function LogsPage() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder={`Search ${selected.name}`}
+            placeholder={`Search ${platformLabel(selected.name)}`}
             aria-label="Search accounts"
             className="w-full rounded-lg border border-border-light bg-background px-4 py-3 text-[15px] text-foreground focus:border-primary focus:outline-none"
           />
@@ -296,6 +295,11 @@ export function LogsPage() {
   )
 }
 
+/** A platform's name with "Accounts" after it, unless it already says so. */
+function platformLabel(name: string): string {
+  return /accounts?/i.test(name) ? name : `${name} Accounts`
+}
+
 function ListingCard({ listing: l, onBuy }: { listing: AccountListing; onBuy: () => void }) {
   const low = l.stock !== null && l.stock <= 5
   return (
@@ -313,7 +317,7 @@ function ListingCard({ listing: l, onBuy }: { listing: AccountListing; onBuy: ()
         <span className="rounded-full bg-success-surface px-2 py-0.5 text-success">
           {l.is_instant ? "Instant" : "On confirmation"}
         </span>
-        <span className="rounded-full bg-info-surface px-2 py-0.5 text-info">{formatWarranty(l.warranty_hours)}</span>
+        {l.server && <span className="rounded-full bg-info-surface px-2 py-0.5 text-info">{l.server}</span>}
         {l.stock !== null && (
           <span className={`rounded-full px-2 py-0.5 ${low ? "bg-warning-surface text-warning" : "bg-gray20 text-muted-foreground"}`}>
             {low ? `Only ${l.stock} left` : `${l.stock.toLocaleString()} in stock`}

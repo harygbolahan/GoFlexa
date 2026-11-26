@@ -125,7 +125,7 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
   /** The last quote and the choice it was for. */
   const [quoted, setQuoted] = useState<{ key: string; quote: NumberQuote | null } | null>(null)
   const [buying, setBuying] = useState(false)
-  const [picker, setPicker] = useState<"server" | "country" | "service" | null>(null)
+  const [picker, setPicker] = useState<"country" | "service" | null>(null)
   /** One key per choice, so a repeated tap can't buy twice. */
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID())
 
@@ -295,7 +295,6 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
     }
   }
 
-  const serverItems = useMemo(() => (servers ?? []).map((s) => ({ id: String(s.id), label: s.label })), [servers])
   const countryItems = useMemo(
     () =>
       (server?.countries ?? []).map((c) => ({
@@ -361,14 +360,6 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
     body = (
       <>
         <div className="flex w-full flex-col gap-3.5">
-          {servers.length > 1 && (
-            <SelectButton
-              label="Server"
-              value={server.label}
-              placeholder="Choose a server"
-              onClick={() => setPicker("server")}
-            />
-          )}
           {needsCountry && (
             <SelectButton
               label="Country"
@@ -452,17 +443,6 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
         {body}
       </div>
 
-      <PickerModal
-        open={picker === "server"}
-        title="Server"
-        placeholder="Search server"
-        items={serverItems}
-        onClose={() => setPicker(null)}
-        onPick={(i) => {
-          choose({ server: Number(i.id) })
-          setPicker(null)
-        }}
-      />
       <PickerModal
         open={picker === "country"}
         title="Country"
