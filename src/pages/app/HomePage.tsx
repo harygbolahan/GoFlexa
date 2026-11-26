@@ -131,7 +131,7 @@ export function HomePage() {
   const notices: PromoSlide[] = telegram
     ? [
         {
-          title: "🚨 Official support",
+          title: "Official support",
           description: `Our only official Telegram support account is ${telegramHandle(telegram)}. Anyone else claiming to represent ${brandName} is fake.`,
         },
       ]

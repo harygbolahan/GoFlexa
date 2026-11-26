@@ -40,6 +40,10 @@ export interface PublicConfig {
     support_email?: string | null
     support_telegram?: string | null
     support_whatsapp?: string | null
+    instagram_url?: string | null
+    x_url?: string | null
+    tiktok_url?: string | null
+    footer_text?: string | null
   }
   devapi?: {
     enabled?: boolean
@@ -136,4 +140,21 @@ export function telegramHandle(value: string | null | undefined): string | null 
   const link = telegramLink(value)
   const handle = link?.replace(/^https?:\/\/(www\.)?t\.me\//i, "").split(/[/?#]/)[0]
   return handle ? `@${handle}` : null
+}
+
+/** The admin-set contact details and social links, trimmed; null when unset. */
+export function useBrand() {
+  const brand = usePublicConfig()?.brand
+  const clean = (v: string | null | undefined) => v?.trim() || null
+  return {
+    name: clean(brand?.name) ?? "GoFlexa",
+    email: clean(brand?.support_email),
+    telegram: telegramLink(brand?.support_telegram),
+    telegramHandle: telegramHandle(brand?.support_telegram),
+    whatsapp: clean(brand?.support_whatsapp),
+    instagram: clean(brand?.instagram_url),
+    x: clean(brand?.x_url),
+    tiktok: clean(brand?.tiktok_url),
+    footerText: clean(brand?.footer_text),
+  }
 }

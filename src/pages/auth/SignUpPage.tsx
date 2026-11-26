@@ -254,13 +254,17 @@ export function SignUpPage() {
                   className="mr-[8px] h-[20px] w-[20px] cursor-pointer"
                 />
                 <div className="text-xs text-muted-foreground 2xl:text-sm">
-                  By clicking on this, I give consent to
-                  <Link className="ml-1 text-info" to="/terms-and-condition">
-                    GoFlexa Privacy Policy
+                  By clicking on this, I agree to the
+                  <Link className="ml-1 text-info" to="/terms-and-condition" target="_blank">
+                    Terms &amp; Conditions
+                  </Link>
+                  ,
+                  <Link className="ml-1 text-info" to="/privacy-policy" target="_blank">
+                    Privacy Policy
                   </Link>
                   and
-                  <Link className="ml-1 text-info" to="/terms-and-condition">
-                    Terms of Use
+                  <Link className="ml-1 text-info" to="/refund-policy" target="_blank">
+                    Refund Policy
                   </Link>
                 </div>
               </div>

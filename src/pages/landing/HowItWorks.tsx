@@ -1,89 +1,46 @@
+import { Wallet, MousePointerClick, PackageCheck } from "lucide-react"
+
+const STEPS = [
+  {
+    Icon: Wallet,
+    title: "Create an account and fund your wallet",
+    text: "Sign up in a minute, then add money with any of the payment methods shown in the wallet. Your balance is ready for every service.",
+  },
+  {
+    Icon: MousePointerClick,
+    title: "Choose a service",
+    text: "Pick a number, a boost, or a data or airtime top-up. The price is shown up front and taken from your wallet when you confirm.",
+  },
+  {
+    Icon: PackageCheck,
+    title: "Get it delivered, or get your money back",
+    text: "Most orders arrive instantly. When one can't be completed, the refund goes straight back to your wallet.",
+  },
+]
+
 export function HowItWorks() {
   return (
-    <>
-      <section id="how-it-works" className="bg-Linen dark:bg-Zeus">
-        <section className="container mx-auto space-y-14 px-4 pt-10.5 pb-10.5 lg:px-6 lg:pt-13.5 lg:pb-12.5">
-          <div className="mx-auto w-full max-w-165.25 space-y-4 px-1">
-            <span className="mx-auto block w-fit rounded-[293px] bg-PortlandOrange px-4 py-1 text-center text-base font-medium text-white">
-              How It Works
-            </span>
-            <h2 className="text-center text-[2rem] font-bold tracking-[-2%] lg:text-5xl">
-              Buy & Sell Digital Products in 3 Simple Steps
-            </h2>
-          </div>
-          <div className="grid gap-x-14.5 gap-y-12 lg:grid-cols-3">
-            <div className="in-view relative space-y-8.75 rounded-[27px] bg-white px-5.25 pt-15 pb-7.5 dark:bg-Oil">
-              <div className="absolute top-0 left-6 flex h-11 w-17 -translate-y-1/2 items-center justify-center rounded-[293px] border-2 border-PortlandOrange bg-Linen text-lg font-bold text-RangoonGreen">
-                01
+    <section id="how-it-works" className="scroll-mt-24 bg-Linen dark:bg-Zeus">
+      <div className="container mx-auto px-4 py-16 lg:px-6 lg:py-24">
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="text-sm font-bold tracking-widest text-PortlandOrange uppercase">How it works</p>
+          <h2 className="mt-3 font-clash text-3xl font-semibold lg:text-5xl">Up and running in three steps</h2>
+        </div>
+        <ol className="mt-12 grid gap-6 lg:grid-cols-3">
+          {STEPS.map((step, i) => (
+            <li key={step.title} className="rounded-3xl bg-white p-7 dark:bg-Oil">
+              <div className="flex items-center justify-between">
+                <span className="flex size-14 items-center justify-center rounded-2xl bg-PortlandOrange text-white">
+                  <step.Icon className="size-7" />
+                </span>
+                <span className="font-clash text-5xl font-semibold text-PortlandOrange/25">0{i + 1}</span>
               </div>
-              <div className="rounded-xls flex size-20.75 items-center justify-center bg-PortlandOrange lg:size-23.5">
-                <img
-                  alt="search icon"
-                  width="43"
-                  height="43"
-                  src="/assets/search-rounded.0408d589.svg"
-                />
-              </div>
-              <div className="space-y-4">
-                <h3 className="text-2xl font-bold lg:text-[1.75rem]">
-                  Browse Digital Accounts Marketplace
-                </h3>
-                <p className="text-base text-StormDust lg:text-lg dark:text-white">
-                  Search and explore TikTok accounts, Telegram numbers, email
-                  accounts, VPN accounts, and other digital products listed by
-                  verified sellers on GoFlexa
-                </p>
-              </div>
-            </div>
-            <div className="in-view relative space-y-8.75 rounded-[27px] bg-white px-5.25 pt-15 pb-7.5 dark:bg-Oil">
-              <div className="absolute top-0 left-6 flex h-11 w-17 -translate-y-1/2 items-center justify-center rounded-[293px] border-2 border-PortlandOrange bg-Linen text-lg font-bold text-RangoonGreen">
-                02
-              </div>
-              <div className="rounded-xls flex size-20.75 items-center justify-center bg-PortlandOrange lg:size-23.5">
-                <img
-                  alt="secured icon"
-                  width="38"
-                  height="38"
-                  src="/assets/secured.9c5d8bed.svg"
-                />
-              </div>
-              <div className="space-y-4">
-                <h3 className="text-2xl font-bold lg:text-[1.75rem]">
-                  Secure Payment & Escrow Protection
-                </h3>
-                <p className="text-base text-StormDust lg:text-lg dark:text-white">
-                  Buy safely using our secure checkout system. Payments are
-                  protected through escrow until the digital account is
-                  successfully delivered.
-                </p>
-              </div>
-            </div>
-            <div className="in-view relative space-y-8.75 rounded-[27px] bg-white px-5.25 pt-15 pb-7.5 dark:bg-Oil">
-              <div className="absolute top-0 left-6 flex h-11 w-17 -translate-y-1/2 items-center justify-center rounded-[293px] border-2 border-PortlandOrange bg-Linen text-lg font-bold text-RangoonGreen">
-                03
-              </div>
-              <div className="rounded-xls flex size-20.75 items-center justify-center bg-PortlandOrange lg:size-23.5">
-                <img
-                  alt="star icon"
-                  width="44"
-                  height="44"
-                  src="/assets/outline-star.f426b722.svg"
-                />
-              </div>
-              <div className="space-y-4">
-                <h3 className="text-2xl font-bold lg:text-[1.75rem]">
-                  Receive Your Digital Product Instantly
-                </h3>
-                <p className="text-base text-StormDust lg:text-lg dark:text-white">
-                  Get your TikTok account, Telegram number, VPN access, or other
-                  digital product delivered instantly or within the seller’s
-                  delivery time.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-      </section>
-    </>
+              <h3 className="mt-6 text-xl font-bold">{step.title}</h3>
+              <p className="mt-3 text-base leading-7 text-StormDust dark:text-white/70">{step.text}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
   )
 }

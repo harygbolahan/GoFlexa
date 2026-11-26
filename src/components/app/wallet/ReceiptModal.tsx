@@ -2,7 +2,7 @@ import { BrandLogo } from "@/components/BrandLogo"
 import { Dialog } from "radix-ui"
 import { toast } from "react-toastify"
 import { I_18edf81, I_b9be46a, I_e414c2b } from "@/components/icons/gen"
-import { usePublicConfig } from "@/lib/api/config"
+import { telegramHandle, usePublicConfig } from "@/lib/api/config"
 
 /** What the receipt card shows; the wallet page builds it from a deposit or a transaction. */
 export interface Receipt {
@@ -33,8 +33,9 @@ export function ReceiptModal({ receipt, onClose }: ReceiptModalProps) {
 
   const brand = (config?.brand ?? {}) as BrandConfig
   const brandName = brand.name ?? "GoFlexa"
-  const supportEmail = brand.support_email ?? "help@goflexa.co"
-  const supportTelegram = brand.support_telegram ?? "@goflexa"
+  const supportEmail = brand.support_email?.trim() || null
+  const supportTelegram = telegramHandle(brand.support_telegram)
+  const contacts = [supportEmail, supportTelegram && `Telegram ${supportTelegram}`].filter(Boolean) as string[]
   const { rows } = receipt
 
   const text =
@@ -89,10 +90,12 @@ export function ReceiptModal({ receipt, onClose }: ReceiptModalProps) {
                     ))}
                   </div>
                 </div>
-                <p className="w-[240px] text-center text-[9px] leading-snug font-medium text-white">
-                  Issues with this transaction? Contact{" "}
-                  <span className="underline">{supportEmail}</span> or Telegram {supportTelegram}
-                </p>
+                {contacts.length > 0 && (
+                  <p className="w-[240px] text-center text-[9px] leading-snug font-medium text-white">
+                    Issues with this transaction? Contact{" "}
+                    <span className="underline">{contacts.join(" or ")}</span>
+                  </p>
+                )}
               </div>
             </div>
             <div className="flex w-full items-center gap-2.5">

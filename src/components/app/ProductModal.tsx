@@ -20,7 +20,6 @@ import {
   money,
   moneySpaced,
   priceWithFee,
-  sellerStats,
 } from "@/mock/helpers"
 import type { Product } from "@/mock/marketplace"
 
@@ -81,7 +80,6 @@ function ProductModal({
 
   if (!product) return null
 
-  const stats = sellerStats(product.seller)
   const instant = product.delivery === "instant"
   const units = Math.max(1, Math.min(product.available, 10))
   const subtotal = product.price * selected.length
@@ -181,31 +179,6 @@ function ProductModal({
                 <span className="whitespace-nowrap text-base font-bold text-foreground">
                   {moneySpaced(product.price)}
                 </span>
-              </div>
-
-              <div className="flex items-center gap-2 rounded-[16px] bg-destructive-surface p-2 shadow-[0px_4px_25.6px_rgba(169,174,177,0.2)]">
-                <div className="relative h-[45px] w-[45px] shrink-0 overflow-hidden rounded-full border-[0.83px] border-primary">
-                  <img alt={product.seller} className="absolute inset-0 size-full object-cover" src={stats.image} />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1">
-                    <span className="truncate text-sm font-bold text-foreground">{product.seller}</span>
-                    <Trusted />
-                  </div>
-                  <div className="flex items-center gap-1 text-[10px] text-foreground">
-                    <span>{stats.sales} Sales</span>
-                    <span className="h-[3px] w-[3px] rounded-full bg-foreground"></span>
-                    <span>{stats.successRate} Success Rate</span>
-                  </div>
-                </div>
-                <Link
-                  className="flex shrink-0 items-center gap-1 text-xs font-medium text-primary hover:underline"
-                  to={`/seller/${stats.id}`}
-                  onClick={onClose}
-                >
-                  View store
-                  <I_45e1ba1 className="h-4 w-4" />
-                </Link>
               </div>
 
               <div className="flex items-end gap-2">

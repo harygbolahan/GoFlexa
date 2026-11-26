@@ -1,150 +1,116 @@
-import { BrandLogo } from "@/components/BrandLogo"
 import { Link } from "react-router-dom"
-import { I_49ace69, I_cdf9d4e } from "@/components/icons/gen"
+import { Smartphone } from "lucide-react"
+import { BrandLogo } from "@/components/BrandLogo"
+import { devApiEnabled, useBrand, usePublicConfig } from "@/lib/api/config"
+
+const COLUMN = "space-y-3 text-base"
+const LINK = "transition hover:text-PortlandOrange"
 
 export function LandingFooter({ onOpenApp }: { onOpenApp: () => void }) {
+  const brand = useBrand()
+  const config = usePublicConfig()
+
+  const socials = [
+    { label: "Instagram", href: brand.instagram, icon: "/assets/instagram.b18737fc.svg" },
+    { label: "X", href: brand.x, icon: "/assets/x.66fda3d9.svg" },
+    { label: "Telegram", href: brand.telegram, icon: "/assets/telegram.e752be8a.svg" },
+    { label: "TikTok", href: brand.tiktok, icon: "/assets/tiktok.cf60ca59.svg" },
+  ].filter((s) => s.href)
+
   return (
-    <>
-      <footer className="bg-Linen dark:bg-Zeus">
-        <section className="in-view container mx-auto space-y-11 px-4 py-12.5 lg:px-6 lg:py-15.25">
-          <div className="flex flex-col justify-between gap-7 font-medium lg:flex-row">
-            <div className="w-full space-y-8 lg:max-w-98">
-              <div className="space-y-4">
-                <Link
-                  className="flex items-center gap-0.5"
-                  id="mobile-logo"
-                  to="/"
-                >
-                  <BrandLogo className="h-8 lg:h-10" />
-                </Link>
-                <p className="text-lg">
-                  GoFlexa is a global marketplace for digital products and
-                  services. Browse virtual numbers, VPN services, subscriptions,
-                  gift cards, software tools, and other digital solutions from
-                  verified merchants. Trade securely with escrow protection,
-                  fast delivery, and dedicated customer support.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="flex size-[34.74px] items-center justify-center rounded-full bg-PortlandOrange">
-                  <a target="_blank" href="https://instagram.com/goflexa">
-                    <img
-                      alt="Instagram"
-                      width="15"
-                      height="15"
-                      src="/assets/instagram.b18737fc.svg"
-                    />
-                  </a>
-                </div>
-                <a
-                  target="_blank"
-                  className="flex size-[34.74px] items-center justify-center rounded-full bg-PortlandOrange"
-                  href="http://x.com/goflexa"
-                >
-                  <img
-                    alt="X/Twitter"
-                    width="15"
-                    height="15"
-                    src="/assets/x.66fda3d9.svg"
-                  />
-                </a>
-                <a
-                  target="_blank"
-                  className="flex size-[34.74px] items-center justify-center rounded-full bg-PortlandOrange"
-                  href="http://t.me/goflexa"
-                >
-                  <img
-                    alt="Telegram"
-                    width="20"
-                    height="20"
-                    src="/assets/telegram.e752be8a.svg"
-                  />
-                </a>
-                <a
-                  target="_blank"
-                  className="flex size-[34.74px] items-center justify-center rounded-full bg-PortlandOrange"
-                  href="https://tiktok.com/@goflexa"
-                >
-                  <img
-                    alt="TikTok"
-                    width="16"
-                    height="16"
-                    src="/assets/tiktok.cf60ca59.svg"
-                  />
-                </a>
-              </div>
-            </div>
-            <div className="space-y-3.75 text-base">
-              <h2 className="text-xl font-bold">Quick Links</h2>
-              <ul className="space-y-2 text-base">
-                <li>
-                  <Link to="/">Home</Link>
-                </li>
-                <li>
-                  <a href="/#features">Features</a>
-                </li>
-                <li>
-                  <a href="/#how-it-works">How it Works</a>
-                </li>
-                <li>
-                  <a href="/#why-us">Why Us</a>
-                </li>
-                <li>
-                  <Link to="/become-a-merchant">Become a Merchant</Link>
-                </li>
-                <li>
-                  <Link to="/developers">Developer API</Link>
-                </li>
-              </ul>
-            </div>
-            <div className="space-y-3.75 text-base">
-              <h2 className="text-xl font-bold">Contact Us</h2>
-              <ul className="space-y-2">
-                <li>
-                  <a target="_blank" href="mailto:help@goflexa.co">
-                    help@goflexa.co
-                  </a>
-                </li>
-                <li>
-                  <a target="_blank" href="https://t.me/goflexa">
-                    Telegram: @goflexa
-                  </a>
-                </li>
-              </ul>
-            </div>
-            <div className="space-y-3.75 text-base">
-              <h2 className="text-xl font-bold">Get App </h2>
-              <button
-                className="mx-0 flex w-fit items-center gap-2 rounded-[293px] bg-PortlandOrange px-6 py-3 text-base font-medium text-white"
-                type="button"
-                onClick={onOpenApp}
-                aria-haspopup="dialog"
-                aria-expanded="false"
-                aria-controls="radix-_R_kf5tjb_"
-              >
-                <I_49ace69 className="lucide lucide-smartphone size-5" />
-                Download App
-              </button>
-              <a
-                target="_blank"
-                className="mx-0 flex w-fit items-center gap-2 rounded-[293px] bg-PortlandOrange px-6 py-3 text-base font-medium text-white"
-                href="https://t.me/goflexa"
-              >
-                <I_cdf9d4e className="lucide lucide-send size-5" />
-                Join Groupchat
-              </a>
-            </div>
-          </div>
-          <div className="flex flex-wrap justify-between border-t border-GreyGoose pt-4.25">
-            <p className="text-sm">
-              Copyright © 2025 GoFlexa. All rights reserved !
-            </p>
-            <Link className="text-base font-medium" to="/privacy-policy">
-              Privacy Policy
+    <footer className="bg-Linen dark:bg-Zeus">
+      <div className="container mx-auto space-y-10 px-4 py-14 lg:px-6">
+        <div className="grid gap-10 font-medium md:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr_1fr]">
+          <div className="space-y-5">
+            <Link to="/" aria-label="Home" className="inline-block">
+              <BrandLogo className="h-8 lg:h-10" />
             </Link>
+            <p className="max-w-sm text-base text-StormDust dark:text-white/70">
+              {brand.footerText ??
+                `${brand.name} lets you buy verification numbers, social media boosts, and data and airtime from one wallet, with automatic refunds when an order can't be delivered.`}
+            </p>
+            {socials.length > 0 && (
+              <div className="flex items-center gap-2">
+                {socials.map((s) => (
+                  <a
+                    key={s.label}
+                    href={s.href!}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={s.label}
+                    className="flex size-9 items-center justify-center rounded-full bg-PortlandOrange"
+                  >
+                    <img alt="" width="16" height="16" src={s.icon} />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
-        </section>
-      </footer>
-    </>
+
+          <div className={COLUMN}>
+            <h2 className="text-lg font-bold">Product</h2>
+            <ul className="space-y-2.5">
+              <li><a className={LINK} href="/#features">Services</a></li>
+              <li><a className={LINK} href="/#how-it-works">How it works</a></li>
+              <li><a className={LINK} href="/#why-us">Why us</a></li>
+              {devApiEnabled(config) && (
+                <li><Link className={LINK} to="/developers">Developer API</Link></li>
+              )}
+            </ul>
+          </div>
+
+          <div className={COLUMN}>
+            <h2 className="text-lg font-bold">Legal</h2>
+            <ul className="space-y-2.5">
+              <li><Link className={LINK} to="/terms-and-condition">Terms &amp; Conditions</Link></li>
+              <li><Link className={LINK} to="/privacy-policy">Privacy Policy</Link></li>
+              <li><Link className={LINK} to="/refund-policy">Refund Policy</Link></li>
+            </ul>
+          </div>
+
+          <div className={COLUMN}>
+            <h2 className="text-lg font-bold">Contact</h2>
+            <ul className="space-y-2.5">
+              {brand.email && (
+                <li><a className={LINK} href={`mailto:${brand.email}`}>{brand.email}</a></li>
+              )}
+              {brand.telegram && (
+                <li>
+                  <a className={LINK} href={brand.telegram} target="_blank" rel="noreferrer">
+                    Telegram{brand.telegramHandle ? `: ${brand.telegramHandle}` : ""}
+                  </a>
+                </li>
+              )}
+              {brand.whatsapp && (
+                <li><a className={LINK} href={brand.whatsapp} target="_blank" rel="noreferrer">WhatsApp</a></li>
+              )}
+              {!brand.email && !brand.telegram && !brand.whatsapp && (
+                <li><Link className={LINK} to="/auth/sign-in">Sign in to open a support ticket</Link></li>
+              )}
+            </ul>
+          </div>
+
+          <div className={COLUMN}>
+            <h2 className="text-lg font-bold">Get the app</h2>
+            <button
+              type="button"
+              onClick={onOpenApp}
+              className="flex w-fit items-center gap-2 rounded-full bg-PortlandOrange px-6 py-3 text-base font-semibold text-white"
+            >
+              <Smartphone className="size-5" /> Install app
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/10 pt-5 text-sm dark:border-white/10">
+          <p>© {new Date().getFullYear()} {brand.name}. All rights reserved.</p>
+          <p className="flex gap-4">
+            <Link className={LINK} to="/terms-and-condition">Terms</Link>
+            <Link className={LINK} to="/privacy-policy">Privacy</Link>
+            <Link className={LINK} to="/refund-policy">Refunds</Link>
+          </p>
+        </div>
+      </div>
+    </footer>
   )
 }

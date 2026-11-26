@@ -6,12 +6,11 @@ import {
   Navigate,
   Outlet,
   useLocation,
-  useParams,
 } from "react-router-dom"
 import { ToastContainer } from "react-toastify"
 import "react-toastify/dist/ReactToastify.css"
 import { AppProvider } from "@/context/AppContext"
-import { AuthProvider, useAuth } from "@/context/AuthContext"
+import { AuthProvider } from "@/context/AuthContext"
 import { Protected, PublicOnly } from "@/components/auth/SessionGate"
 import { MobileAppModal } from "@/components/MobileAppModal"
 import { LandingHeader } from "@/pages/landing/LandingHeader"
@@ -19,8 +18,9 @@ import { Hero } from "@/pages/landing/Hero"
 import { Features } from "@/pages/landing/Features"
 import { HowItWorks } from "@/pages/landing/HowItWorks"
 import { WhyUs } from "@/pages/landing/WhyUs"
-import { MerchantBanner } from "@/pages/landing/MerchantBanner"
 import { ExploreBanner } from "@/pages/landing/ExploreBanner"
+import { DeveloperBand } from "@/pages/landing/DeveloperBand"
+import { LegalPage, type LegalDoc } from "@/pages/legal/LegalPage"
 import { LandingFooter } from "@/pages/landing/LandingFooter"
 
 // Authentication Pages
@@ -51,10 +51,7 @@ import { ProxyPage } from "@/pages/app/ProxyPage"
 import { ServiceGate } from "@/pages/app/soon/ServiceGate"
 import { WalletPage } from "@/pages/app/WalletPage"
 import { OrdersPage } from "@/pages/app/OrdersPage"
-import { AdsPage } from "@/pages/app/AdsPage"
 import { CheckoutPage } from "@/pages/app/CheckoutPage"
-import { MerchantsPage } from "@/pages/app/MerchantsPage"
-import { SellPage } from "@/pages/app/SellPage"
 import { ReferralPage } from "@/pages/app/ReferralPage"
 import { SettingsPage } from "@/pages/app/SettingsPage"
 import { SupportPage } from "@/pages/app/SupportPage"
@@ -62,10 +59,6 @@ import { ProfilePage } from "@/pages/app/ProfilePage"
 import { DeveloperPage } from "@/pages/app/DeveloperPage"
 import { LevelsPage } from "@/pages/app/LevelsPage"
 import { DevelopersPage } from "@/pages/developers/DevelopersPage"
-import { SellerPage } from "@/pages/app/SellerPage"
-import { BecomeMerchantContent } from "@/pages/landing/BecomeMerchantContent"
-import { PrivacyContent } from "@/pages/landing/PrivacyContent"
-import { TermsPage } from "@/pages/TermsPage"
 
 /** Scrolls to the `#hash` target (or the top) when a marketing page mounts. */
 function useHashScroll() {
@@ -79,10 +72,8 @@ function useHashScroll() {
 
 /** Public marketing shell: floating header + footer around the page body. */
 function SiteShell({
-  active,
   children,
 }: {
-  active: "home" | "merchant" | null
   children: (openApp: () => void) => React.ReactNode
 }) {
   const [appModalOpen, setAppModalOpen] = useState(false)
@@ -92,7 +83,7 @@ function SiteShell({
   return (
     <div>
       <section>
-        <LandingHeader onOpenApp={openApp} active={active} />
+        <LandingHeader onOpenApp={openApp} />
         {children(openApp)}
         <LandingFooter onOpenApp={openApp} />
       </section>
@@ -106,14 +97,14 @@ function SiteShell({
 
 function LandingPage() {
   return (
-    <SiteShell active="home">
+    <SiteShell>
       {(openApp) => (
         <main className="overflow-hidden">
           <Hero onOpenApp={openApp} />
           <Features />
           <HowItWorks />
           <WhyUs />
-          <MerchantBanner />
+          <DeveloperBand />
           <ExploreBanner />
         </main>
       )}
@@ -121,34 +112,14 @@ function LandingPage() {
   )
 }
 
-function BecomeMerchantPage() {
-  return (
-    <SiteShell active="merchant">
-      {() => (
-        <main className="overflow-hidden">
-          <BecomeMerchantContent />
-        </main>
-      )}
-    </SiteShell>
-  )
-}
-
-function PrivacyPage() {
-  return <SiteShell active={null}>{() => <PrivacyContent />}</SiteShell>
+function LegalRoute({ doc }: { doc: LegalDoc }) {
+  return <SiteShell>{() => <LegalPage doc={doc} />}</SiteShell>
 }
 
 /** A redirect that keeps the query string (e.g. ?tab=security, ?order=…). */
 function Redirect({ to }: { to: string }) {
   const { search } = useLocation()
   return <Navigate to={to + search} replace />
-}
-
-/** Your own seller link from the old template goes to your profile; others stay on the marketplace mock. */
-function SellerRoute() {
-  const { id } = useParams()
-  const { user } = useAuth()
-  if (user && id === user.uuid) return <Navigate to="/account" replace />
-  return <SellerPage />
 }
 
 /** Marks <html> as `app-v3` while the dashboard / auth screens are mounted (see index.css). */
@@ -169,11 +140,13 @@ export function App() {
           <Routes>
             {/* Public Landing Page */}
             <Route path="/" element={<LandingPage />} />
-            <Route path="/become-a-merchant" element={<BecomeMerchantPage />} />
-            <Route path="/privacy-policy" element={<PrivacyPage />} />
+            <Route path="/privacy-policy" element={<LegalRoute doc="privacy" />} />
+            <Route path="/terms-and-condition" element={<LegalRoute doc="terms" />} />
+            <Route path="/terms" element={<Navigate to="/terms-and-condition" replace />} />
+            <Route path="/refund-policy" element={<LegalRoute doc="refund" />} />
+            <Route path="/become-a-merchant" element={<Navigate to="/" replace />} />
 
             <Route element={<V3Scope />}>
-              <Route path="/terms-and-condition" element={<TermsPage />} />
               {/* Public API reference: readable before signing up. */}
               <Route path="/developers" element={<DevelopersPage />} />
 
@@ -252,7 +225,6 @@ export function App() {
                     }
                   />
                   <Route path="/account/wallet" element={<WalletPage />} />
-                  <Route path="/my-ads" element={<AdsPage />} />
                   <Route path="/referral" element={<ReferralPage />} />
                   <Route path="/my-purchase" element={<OrdersPage />} />
                   <Route path="/account" element={<ProfilePage />} />
@@ -268,21 +240,7 @@ export function App() {
                     </ProductModalProvider>
                   }
                 >
-                  <Route path="/merchants" element={<MerchantsPage />} />
                   <Route path="/checkout" element={<CheckoutPage />} />
-                  <Route path="/seller/:id" element={<SellerRoute />} />
-                </Route>
-                <Route
-                  element={
-                    <ProductModalProvider>
-                      <AppLayout variant="header" />
-                    </ProductModalProvider>
-                  }
-                >
-                  <Route
-                    path="/account/sell-your-account"
-                    element={<SellPage />}
-                  />
                 </Route>
                 {/* Old addresses, kept so saved links still work. */}
                 <Route

@@ -1,9 +1,11 @@
 import { BrandLogo } from "@/components/BrandLogo"
 import { useEffect, useState } from "react"
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom"
+import { Moon, Sun } from "lucide-react"
 import { toast } from "react-toastify"
 import { useAuth } from "@/context/AuthContext"
 import { useApp } from "@/context/AppContext"
+import { useTheme } from "@/components/theme-provider"
 import { Popover } from "@/components/app/Popover"
 import { ProfileMenu } from "@/components/app/ProfileMenu"
 import { NotificationPrompt } from "@/components/app/NotificationPrompt"
@@ -59,17 +61,27 @@ const OWN_MOBILE_BAR = [
   "/marketplace",
   "/virtual-card",
   "/verification",
-  "/my-ads",
 ]
 
 function HeaderActions({ onLogout }: { onLogout: () => void }) {
   const { user } = useApp()
   const [menuOpen, setMenuOpen] = useState(false)
   const name = user.full_name || user.username
+  const { theme, setTheme } = useTheme()
+  const isDark = theme === "dark"
 
   return (
     <>
       <div className="flex items-center gap-4 lg:gap-6">
+        <button
+          type="button"
+          onClick={() => setTheme(isDark ? "light" : "dark")}
+          aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+          title={isDark ? "Light mode" : "Dark mode"}
+          className="flex size-8 cursor-pointer items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted"
+        >
+          {isDark ? <Sun className="size-5" /> : <Moon className="size-5" />}
+        </button>
         <Link to={SUPPORT_PATH} aria-label="Support" className="relative lg:hidden">
           <SupportIcon />
         </Link>
@@ -129,11 +141,12 @@ export function AppLayout({ variant = "sidebar" }: { variant?: LayoutVariant }) 
     window.scrollTo(0, 0)
   }, [pathname])
 
-  // "Turn on notifications" prompt, shown once a day.
+  // "Turn on notifications" prompt: only when the browser can still be asked
+  // (permission "default"), and after "Not now" stay quiet for 30 days.
   useEffect(() => {
-    const KEY = "acct.notifPrompt"
-    const last = Number(localStorage.getItem(KEY) ?? 0)
-    if (Date.now() - last < 24 * 3600 * 1000) return
+    if (typeof Notification === "undefined" || Notification.permission !== "default") return
+    const last = Number(localStorage.getItem("acct.notifPrompt") ?? 0)
+    if (Date.now() - last < 30 * 24 * 3600 * 1000) return
     const t = setTimeout(() => setPromptOpen(true), 3500)
     return () => clearTimeout(t)
   }, [])
@@ -141,6 +154,12 @@ export function AppLayout({ variant = "sidebar" }: { variant?: LayoutVariant }) 
   const closePrompt = () => {
     localStorage.setItem("acct.notifPrompt", String(Date.now()))
     setPromptOpen(false)
+  }
+
+  const enableNotifications = async () => {
+    closePrompt()
+    const result = await Notification.requestPermission()
+    if (result === "granted") toast.success("Notifications enabled")
   }
 
   useEffect(() => {
@@ -302,10 +321,7 @@ export function AppLayout({ variant = "sidebar" }: { variant?: LayoutVariant }) 
       <NotificationPrompt
         open={promptOpen}
         onClose={closePrompt}
-        onEnable={() => {
-          closePrompt()
-          toast.success("Notifications enabled")
-        }}
+        onEnable={() => void enableNotifications()}
       />
     </>
   )
