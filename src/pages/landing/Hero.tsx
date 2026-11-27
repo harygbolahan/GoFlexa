@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom"
-import { ArrowRight, Check, MessageSquareText, Smartphone, TrendingUp, Wallet } from "lucide-react"
-import { useBrand } from "@/lib/api/config"
+import { Check, MessageSquareText, TrendingUp, Wallet } from "lucide-react"
 
 const POINTS = ["Pay from one wallet", "Instant delivery", "Automatic refunds"]
 
@@ -24,7 +23,6 @@ function DashboardPreview() {
         {[
           { icon: MessageSquareText, title: "SMS number", sub: "Code received", tone: "text-emerald-600 bg-emerald-50 dark:bg-emerald-500/10" },
           { icon: TrendingUp, title: "Boost order", sub: "In progress", tone: "text-PortlandOrange bg-Linen dark:bg-PortlandOrange/10" },
-          { icon: Smartphone, title: "Data top-up", sub: "Delivered", tone: "text-emerald-600 bg-emerald-50 dark:bg-emerald-500/10" },
         ].map((row) => (
           <div key={row.title} className="flex items-center gap-3 rounded-2xl border border-black/5 p-3 dark:border-white/10">
             <span className={`flex size-10 items-center justify-center rounded-xl ${row.tone}`}>
@@ -42,37 +40,31 @@ function DashboardPreview() {
   )
 }
 
-export function Hero({ onOpenApp }: { onOpenApp: () => void }) {
-  const brand = useBrand()
+export function Hero() {
   return (
     <section className="relative overflow-hidden bg-Linen pt-32 pb-16 sm:pt-36 lg:pt-44 lg:pb-24 dark:bg-Zeus">
       <div className="pointer-events-none absolute -top-32 -left-24 size-96 rounded-full bg-PortlandOrange/10 blur-3xl" />
       <div className="relative container mx-auto grid grid-cols-1 items-center gap-14 px-4 lg:grid-cols-2 lg:px-6">
         <div className="text-center lg:text-left">
-          <span className="mx-auto inline-flex rounded-full border border-PortlandOrange/30 bg-white px-4 py-1.5 text-sm font-medium text-PortlandOrange lg:mx-0 dark:bg-white/5">
-            Social accounts · Numbers · Boosting · Data &amp; airtime
-          </span>
-          <h1 className="mt-6 font-clash text-[42px] leading-[1.1] font-semibold tracking-tight sm:text-5xl lg:text-[64px]">
-            One wallet for the digital services you use every day
+          <h1 className="font-clash text-[42px] leading-[1.1] font-semibold tracking-tight sm:text-5xl lg:text-[64px]">
+            All your digital services. One wallet.
           </h1>
           <p className="mx-auto mt-6 max-w-xl text-base leading-7 font-medium text-StormDust lg:mx-0 lg:text-lg dark:text-white/80">
-            Buy verified social media accounts, get verification numbers, grow your socials, and top up data and airtime. Fund your {brand.name}{" "}
-            wallet once, pay for everything from it, and get refunded automatically when an order can't be delivered.
+            Buy social accounts, get verification numbers and grow your socials, all from one wallet.
           </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
+          <div className="mt-8 flex flex-nowrap justify-center gap-3 lg:justify-start">
             <Link
               to="/auth/sign-up"
-              className="inline-flex h-13 items-center gap-2 rounded-full bg-PortlandOrange px-7 text-base font-semibold text-white transition hover:bg-PortlandOrange/90"
+              className="inline-flex h-13 items-center justify-center rounded-full bg-PortlandOrange px-6 text-base font-semibold whitespace-nowrap text-white transition hover:bg-PortlandOrange/90 sm:px-8"
             >
-              Create free account <ArrowRight className="size-4" />
+              Create account
             </Link>
-            <button
-              type="button"
-              onClick={onOpenApp}
-              className="inline-flex h-13 items-center gap-2 rounded-full border border-RangoonGreen/15 bg-white px-7 text-base font-semibold text-RangoonGreen transition hover:bg-white/80 dark:border-white/15 dark:bg-RangoonGreen dark:text-white"
+            <Link
+              to="/auth/sign-in"
+              className="inline-flex h-13 items-center justify-center rounded-full border border-RangoonGreen/15 bg-white px-6 text-base font-semibold whitespace-nowrap text-RangoonGreen transition hover:bg-white/80 sm:px-8 dark:border-white/15 dark:bg-RangoonGreen dark:text-white"
             >
-              <Smartphone className="size-4" /> Get the app
-            </button>
+              Login
+            </Link>
           </div>
           <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-medium lg:justify-start">
             {POINTS.map((p) => (

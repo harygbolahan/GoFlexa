@@ -98,9 +98,9 @@ function SiteShell({
 function LandingPage() {
   return (
     <SiteShell>
-      {(openApp) => (
+      {() => (
         <main className="overflow-hidden">
-          <Hero onOpenApp={openApp} />
+          <Hero />
           <Features />
           <HowItWorks />
           <WhyUs />

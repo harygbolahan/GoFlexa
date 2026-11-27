@@ -10,6 +10,7 @@ import {
   I_a5d890c,
   I_e26fd51,
 } from "@/components/icons/gen"
+import { Flag } from "@/components/app/Flag"
 import { Spinner } from "@/components/auth/Spinner"
 import { useAuth } from "@/context/AuthContext"
 import { ApiError, errorMessage } from "@/lib/api/client"
@@ -17,20 +18,20 @@ import { emailVerificationRequired, usePublicConfig } from "@/lib/api/config"
 import { formatMoney, walletApi, type DepositQuote, type FundingMethod } from "@/lib/api/wallet"
 import { VERIFY_EMAIL_PATH } from "@/lib/authRedirect"
 
-/** Icons we ship; anything else an admin enables shows its code instead. */
-const CURRENCY_INFO: Record<string, { name: string; img?: string }> = {
-  USD: { name: "US Dollar" },
-  NGN: { name: "Nigeria Naira", img: "/assets/wallet/ngn.png" },
-  GHS: { name: "Ghana Cedis", img: "/assets/wallet/ghs.png" },
-  KES: { name: "Kenya Shilling", img: "/assets/wallet/kes.png" },
-  XAF: { name: "CFA Franc (BEAC)", img: "/assets/wallet/xaf.png" },
-  XOF: { name: "CFA Franc (BCEAO)", img: "/assets/wallet/xof.png" },
-  MWK: { name: "Malawi Kwacha" },
-  RWF: { name: "Rwanda Franc" },
-  TZS: { name: "Tanzania Shilling" },
-  UGX: { name: "Uganda Shilling" },
-  ZMW: { name: "Zambia Kwacha" },
-  ZAR: { name: "South African Rand" },
+/** Name and flag (ISO country) per currency; an unknown one shows its code. */
+const CURRENCY_INFO: Record<string, { name: string; iso?: string }> = {
+  USD: { name: "US Dollar", iso: "us" },
+  NGN: { name: "Nigeria Naira", iso: "ng" },
+  GHS: { name: "Ghana Cedis", iso: "gh" },
+  KES: { name: "Kenya Shilling", iso: "ke" },
+  XAF: { name: "CFA Franc (BEAC)", iso: "cm" },
+  XOF: { name: "CFA Franc (BCEAO)", iso: "sn" },
+  MWK: { name: "Malawi Kwacha", iso: "mw" },
+  RWF: { name: "Rwanda Franc", iso: "rw" },
+  TZS: { name: "Tanzania Shilling", iso: "tz" },
+  UGX: { name: "Uganda Shilling", iso: "ug" },
+  ZMW: { name: "Zambia Kwacha", iso: "zm" },
+  ZAR: { name: "South African Rand", iso: "za" },
 }
 
 /** What to put in front of a local amount; anything else shows its code. */
@@ -338,7 +339,7 @@ function AddFunds() {
       {mode === "local" ? (
         <div className="flex flex-col gap-2 sm:gap-3">
           <p className="font-satoshi text-[13px] font-bold text-foreground sm:text-[16px]">Pay in</p>
-          <div className="scrollbar-thin -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+          <div className="grid grid-cols-3 gap-2">
             {method.currencies.map((code) => {
               const info = CURRENCY_INFO[code] ?? { name: code }
               return (
@@ -351,13 +352,13 @@ function AddFunds() {
                     setCurrency(code)
                     setAmountError(undefined)
                   }}
-                  className={`flex shrink-0 items-center gap-2 rounded-full py-1.5 pr-4 pl-1.5 font-satoshi text-[13px] font-bold transition-all sm:text-[14px] ${
+                  className={`flex items-center gap-2 rounded-full py-1.5 pr-2 pl-1.5 font-satoshi text-[13px] font-bold transition-all sm:text-[14px] ${
                     currency === code
                       ? "bg-foreground text-background"
                       : "bg-gray20 text-foreground hover:bg-gray20/70"
                   }`}
                 >
-                  <CodeBadge code={code} img={info.img} className="size-7 sm:size-8" />
+                  <Flag iso={info.iso} size={32} className="size-7 sm:size-8" />
                   {code}
                 </button>
               )

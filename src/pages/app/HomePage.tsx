@@ -1,28 +1,42 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import {
+  ArrowDown,
+  BadgeCheck,
+  ChevronRight,
+  Gift,
+  Globe,
+  LayoutGrid,
+  MessageSquareText,
+  Rocket,
+  Smartphone,
+  Wallet,
+  Wifi,
+  X,
+  type LucideIcon,
+} from "lucide-react"
+import { Dialog } from "radix-ui"
+import {
   I_034b401,
   I_0f2345a,
-  I_423511c,
   I_8fec7fc,
   I_c5efb18,
   I_ecd2f32,
 } from "@/components/icons/gen"
 import { LogsIcon } from "@/components/app/navIcons"
-import { PromoSlider, type PromoSlide } from "@/components/app/home/PromoSlider"
+import { BannerCarousel } from "@/components/app/home/BannerCarousel"
+import { LevelProgress } from "@/components/app/home/LevelProgress"
 import { AddFundsModal } from "@/components/app/wallet/AddFundsModal"
 import { Spinner } from "@/components/auth/Spinner"
 import { useApp } from "@/context/AppContext"
 import {
   serviceState,
-  telegramHandle,
-  telegramLink,
   usePublicConfig,
   type PublicConfig,
   type SoonService,
 } from "@/lib/api/config"
 import { SOON_CONTENT } from "@/pages/app/soon/services"
-import { AnnouncementPopup } from "@/components/app/AnnouncementPopup"
+import { DashboardPopup } from "@/components/app/DashboardPopup"
 import { ordersApi, ORDER_STATUS_LABEL, VERTICAL_LABEL, type Order } from "@/lib/api/orders"
 import { formatMoney } from "@/lib/api/wallet"
 import { shortDate } from "@/mock/helpers"
@@ -32,27 +46,31 @@ type Feature = keyof NonNullable<PublicConfig["features"]>
 const SERVICES: {
   to: string
   title: string
+  short: string
   text: string
   feature: Feature
   Icon: React.ComponentType<{ className?: string }>
 }[] = [
   {
     to: "/logs",
-    title: "Verified Social Media Accounts",
+    title: "Verified Accounts",
+    short: "Verified Accounts",
     text: "Ready-made verified social media accounts",
     feature: "logs",
     Icon: LogsIcon,
   },
   {
     to: "/sms-service",
-    title: "SMS numbers",
+    title: "SMS Numbers",
+    short: "SMS Numbers",
     text: "Receive verification codes on a foreign number",
     feature: "numbers",
     Icon: I_034b401,
   },
   {
     to: "/boost",
-    title: "Boost",
+    title: "Boost Socials",
+    short: "Boost Socials",
     text: "Followers, likes and views for your socials",
     feature: "boosting",
     Icon: I_c5efb18,
@@ -60,11 +78,23 @@ const SERVICES: {
   {
     to: "/sim",
     title: "Data",
+    short: "Data",
     text: "Data bundles for Nigerian numbers",
     feature: "data",
     Icon: I_0f2345a,
   },
 ]
+
+/** One clear icon per service, drawn the same way so the row and the drawer match. */
+const SERVICE_ICON: Record<string, LucideIcon> = {
+  "/logs": BadgeCheck,
+  "/sms-service": MessageSquareText,
+  "/boost": Rocket,
+  "/sim": Wifi,
+  "/esim": Smartphone,
+  "/proxy": Globe,
+  "/giftcards": Gift,
+}
 
 /** Services with a coming-soon switch, shown after the live ones. */
 const SOON_TILES: SoonService[] = ["esim", "proxy", "giftcards"]
@@ -95,10 +125,11 @@ function SectionTitle({ title, to }: { title: string; to?: string }) {
 }
 
 export function HomePage() {
-  const { user, wallet } = useApp()
+  const { wallet } = useApp()
   const config = usePublicConfig()
   const [funds, setFunds] = useState(false)
   const [hidden, setHidden] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
   const [orders, setOrders] = useState<Order[] | null>(null)
 
   useEffect(() => {
@@ -112,7 +143,6 @@ export function HomePage() {
     }
   }, [])
 
-  const firstName = user.full_name.split(" ")[0] || user.username
   // Until /config loads, show everything rather than flash an empty grid.
   const services = [
     ...SERVICES.filter((s) => config?.features?.[s.feature] !== false).map((s) => ({ ...s, soon: false })),
@@ -120,68 +150,83 @@ export function HomePage() {
       const state = serviceState(config, service)
       if (state === "off") return []
       const c = SOON_CONTENT[service]
-      return [{ to: SOON_PATH[service], title: c.navLabel, text: c.tileText, Icon: c.Icon, soon: state === "soon" }]
+      return [{ to: SOON_PATH[service], title: c.navLabel, short: c.navLabel, text: c.tileText, Icon: c.Icon, soon: state === "soon" }]
     }),
   ]
+  const live = services.filter((x) => !x.soon)
+  const soonList = services.filter((x) => x.soon)
+  // Three shortcuts plus "More" for the rest; with four or fewer there is nothing to hide.
+  const hasMore = services.length > 4
+  const quick = hasMore ? services.slice(0, 3) : services
+  const brandName = config?.brand?.name ?? "GoFlexa"
   const waiting = (orders ?? []).filter((o) => o.vertical === "numbers" && (o.status === "active" || o.status === "pending"))
   const recent = (orders ?? []).slice(0, 5)
 
-  const telegram = telegramLink(config?.brand?.support_telegram)
-  const email = config?.brand?.support_email
-  const brandName = config?.brand?.name ?? "GoFlexa"
-  const notices: PromoSlide[] = telegram
-    ? [
-        {
-          title: "Official support",
-          description: `Our only official Telegram support account is ${telegramHandle(telegram)}. Anyone else claiming to represent ${brandName} is fake.`,
-        },
-      ]
-    : []
-
   return (
     <div className="flex flex-col gap-6">
-      <AnnouncementPopup />
-      <div className="flex flex-col gap-1">
-        <h1 className="text-xl leading-tight font-semibold text-foreground md:text-[28px] lg:text-3xl lg:leading-9">
-          Welcome back{firstName ? `, ${firstName}` : ""} 👋
-        </h1>
-        <p className="text-xs text-muted-foreground md:text-sm">What would you like to do today?</p>
-      </div>
-
+      <DashboardPopup />
       <div
-        className="flex items-center justify-between gap-4 overflow-hidden rounded-[17px] p-4 md:px-6 md:py-5"
-        style={{ backgroundImage: "linear-gradient(51.92deg, rgb(254, 99, 3) 50.625%, rgb(255, 178, 136) 136.22%)" }}
+        className="relative flex flex-col gap-5 overflow-hidden rounded-[28px] p-5 shadow-[0px_18px_40px_-12px_rgba(220,80,10,0.45)] md:p-6"
+        style={{ backgroundImage: "linear-gradient(120deg, rgb(214, 70, 12) 0%, rgb(240, 95, 25) 55%, rgb(252, 140, 70) 100%)" }}
       >
-        <div className="flex min-w-0 flex-col gap-1">
-          <p className="font-satoshi text-xs text-balanceLabel">Wallet balance</p>
-          <div className="flex items-center gap-1.5">
-            <p className="font-satoshi text-2xl font-bold tracking-[-1px] whitespace-nowrap text-white md:text-[28px]">
+        {/* Soft shapes behind the content, like the reference card */}
+        <span aria-hidden className="pointer-events-none absolute -right-8 -bottom-10 size-44 rotate-[-18deg] rounded-[40px] bg-white/10" />
+        <span aria-hidden className="pointer-events-none absolute right-14 -bottom-16 size-36 rotate-[24deg] rounded-[36px] bg-white/[0.07]" />
+        {/* A glow, a big ring, a few dots and a lower-left shape for extra depth */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 88% 8%, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 42%), radial-gradient(circle at 6% 100%, rgba(120,25,0,0.30) 0%, rgba(120,25,0,0) 45%)",
+          }}
+        />
+        <span aria-hidden className="pointer-events-none absolute -top-14 right-24 size-40 rounded-full border-[18px] border-white/[0.08]" />
+        <span aria-hidden className="pointer-events-none absolute top-1/2 -left-10 size-28 rotate-[20deg] rounded-[28px] bg-white/[0.06]" />
+        <span aria-hidden className="pointer-events-none absolute top-5 right-5 size-2 rounded-full bg-white/40" />
+        <span aria-hidden className="pointer-events-none absolute top-14 right-[38%] size-1.5 rounded-full bg-white/30" />
+        <span aria-hidden className="pointer-events-none absolute right-[30%] bottom-6 size-2.5 rounded-full bg-white/25" />
+
+        <div className="relative flex items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex items-center gap-1.5">
+              <p className="font-satoshi text-sm text-white/85">Wallet balance</p>
+              <button
+                type="button"
+                aria-label={hidden ? "Show balance" : "Hide balance"}
+                onClick={() => setHidden((h) => !h)}
+                className="text-white/80 hover:text-white"
+              >
+                <I_ecd2f32 className="size-3.5" />
+              </button>
+            </div>
+            <p className="font-satoshi text-4xl font-bold tracking-[-1px] whitespace-nowrap text-white md:text-[44px]">
               {!wallet ? <Spinner /> : hidden ? "••••" : formatMoney(wallet.balance)}
             </p>
-            <button
-              type="button"
-              aria-label={hidden ? "Show balance" : "Hide balance"}
-              onClick={() => setHidden((h) => !h)}
-              className="text-white/80 hover:text-white"
-            >
-              <I_ecd2f32 className="size-3.5" />
-            </button>
           </div>
+          <Link
+            to="/my-purchase"
+            className="shrink-0 rounded-full bg-white/20 px-4 py-2 font-satoshi text-xs font-medium text-white hover:bg-white/30"
+          >
+            History
+          </Link>
         </div>
-        <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+
+        <div className="relative grid grid-cols-2 gap-3">
           <button
             type="button"
             onClick={() => setFunds(true)}
-            className="flex items-center justify-center gap-1 rounded-full bg-white px-4 py-2 font-satoshi text-sm font-medium text-primary hover:bg-white/90"
+            className="flex items-center justify-center gap-2 rounded-2xl bg-white px-3 py-3.5 font-satoshi text-sm font-bold text-[rgb(190,60,10)] hover:bg-white/90"
           >
-            <I_423511c className="size-4 rotate-90" />
-            Deposit
+            <ArrowDown className="size-4" />
+            Add Money
           </button>
           <Link
             to="/account/wallet"
-            className="flex items-center justify-center rounded-full border border-white/70 px-4 py-2 font-satoshi text-sm font-medium text-white hover:bg-white/10"
+            className="flex items-center justify-center gap-2 rounded-2xl bg-white/20 px-3 py-3.5 font-satoshi text-sm font-bold text-white hover:bg-white/30"
           >
-            Wallet
+            <Wallet className="size-4" />
+            Wallet Deposits
           </Link>
         </div>
       </div>
@@ -204,35 +249,118 @@ export function HomePage() {
         </Link>
       )}
 
-      <div className="flex flex-col gap-3">
-        <SectionTitle title="Services" />
-        {services.length === 0 ? (
-          <p className="rounded-xl border border-card-border p-6 text-center text-sm text-muted-foreground">
-            No services are available right now. Please check back later.
-          </p>
-        ) : (
-          <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-            {services.map(({ to, title, text, Icon, soon }) => (
-              <Link
-                key={to}
-                to={to}
-                className="relative flex flex-col items-center gap-2 rounded-2xl border border-card-border bg-background px-2 py-4 text-center shadow-[0px_4px_51.2px_0px_rgba(169,174,177,0.2)] transition-colors hover:border-primary/50 sm:items-start sm:p-4 sm:text-left"
-              >
-                {soon && (
-                  <span className="absolute top-2 right-2 rounded-full bg-primary/10 px-1.5 py-0.5 font-satoshi text-[9px] leading-none font-bold tracking-wide text-primary uppercase sm:top-3 sm:right-3 sm:text-[10px]">
-                    Soon
-                  </span>
-                )}
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent sm:size-11">
-                  <Icon className="size-5 text-primary" />
+      {services.length === 0 ? (
+        <p className="rounded-xl border border-card-border p-6 text-center text-sm text-muted-foreground">
+          No services are available right now. Please check back later.
+        </p>
+      ) : (
+        <div className="grid grid-cols-4 gap-2 rounded-[28px] bg-card p-3 shadow-[0px_4px_51.2px_0px_rgba(169,174,177,0.2)] sm:p-4">
+          {quick.map(({ to, short, soon, ...rest }) => {
+            const Icon = SERVICE_ICON[to] ?? rest.Icon
+            return (
+              <Link key={to} to={to} className="group flex min-w-0 flex-col items-center gap-2 py-1 text-center">
+                <span className="relative flex size-14 items-center justify-center rounded-[20px] border border-card-border bg-background shadow-[0px_6px_14px_-6px_rgba(120,120,120,0.35)] transition-all group-hover:border-primary/50 group-active:scale-95 sm:size-16">
+                  <Icon className="size-6 text-foreground" strokeWidth={1.75} />
+                  {soon && (
+                    <span className="absolute -top-1.5 -right-1.5 rounded-full bg-primary px-1.5 py-0.5 font-satoshi text-[8px] leading-none font-bold text-white uppercase">
+                      Soon
+                    </span>
+                  )}
                 </span>
-                <span className="font-satoshi text-xs font-semibold text-foreground sm:text-[15px]">{title}</span>
-                <span className="hidden text-xs text-muted-foreground sm:block">{text}</span>
+                <span className="min-h-[2.5em] w-full whitespace-pre-line break-words font-satoshi text-xs leading-tight font-medium text-foreground sm:text-[13px]">
+                  {short.replace(" ", "\n")}
+                </span>
               </Link>
-            ))}
-          </div>
-        )}
-      </div>
+            )
+          })}
+          {hasMore && (
+            <button type="button" onClick={() => setMoreOpen(true)} className="group flex min-w-0 flex-col items-center gap-2 py-1 text-center">
+              <span className="flex size-14 items-center justify-center rounded-[20px] border border-card-border bg-background shadow-[0px_6px_14px_-6px_rgba(120,120,120,0.35)] transition-all group-hover:border-primary/50 group-active:scale-95 sm:size-16">
+                <LayoutGrid className="size-6 text-foreground" strokeWidth={1.75} />
+              </span>
+              <span className="min-h-[2.5em] font-satoshi text-xs leading-tight font-medium text-foreground sm:text-[13px]">More</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      <Dialog.Root open={moreOpen} onOpenChange={setMoreOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-[999] bg-black/50 backdrop-blur-[2px] data-[state=closed]:animate-overlay-hide data-[state=open]:animate-overlay-show" />
+          <Dialog.Content
+            aria-describedby={undefined}
+            className="fixed inset-x-0 bottom-0 z-[1000] mx-auto flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[32px] bg-background shadow-[0px_-12px_40px_rgba(0,0,0,0.18)] outline-none data-[state=closed]:animate-overlay-hide data-[state=open]:animate-slide-up"
+          >
+            <span aria-hidden className="mx-auto mt-3 h-1.5 w-11 shrink-0 rounded-full bg-border" />
+            <div className="flex items-start justify-between gap-3 px-5 pt-4 pb-4">
+              <div className="flex flex-col gap-0.5">
+                <Dialog.Title className="font-satoshi text-xl font-bold text-foreground">All services</Dialog.Title>
+                <p className="font-satoshi text-xs text-muted-foreground">Everything you can do with {brandName}</p>
+              </div>
+              <Dialog.Close className="flex size-9 shrink-0 items-center justify-center rounded-full bg-card text-foreground outline-none hover:bg-muted">
+                <X className="size-4" />
+                <span className="sr-only">Close</span>
+              </Dialog.Close>
+            </div>
+
+            <div className="flex flex-col gap-5 overflow-y-auto px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+              {[
+                { label: "Available now", items: live },
+                { label: "Coming soon", items: soonList },
+              ]
+                .filter((g) => g.items.length > 0)
+                .map((group) => (
+                  <section key={group.label} className="flex flex-col gap-2">
+                    {soonList.length > 0 && (
+                      <h3 className="px-1 font-satoshi text-[11px] font-bold tracking-wider text-muted-foreground uppercase">
+                        {group.label}
+                      </h3>
+                    )}
+                    {group.items.map(({ to, title, text, soon, ...rest }) => {
+                      const Icon = SERVICE_ICON[to] ?? rest.Icon
+                      return (
+                        <Link
+                          key={to}
+                          to={to}
+                          onClick={() => setMoreOpen(false)}
+                          className="group flex items-center gap-3.5 rounded-[20px] border border-card-border bg-background p-3 transition-all hover:border-primary/40 hover:shadow-[0px_8px_24px_-12px_rgba(254,99,3,0.35)] active:scale-[0.99]"
+                        >
+                          <span
+                            className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${
+                              soon ? "bg-card text-muted-foreground" : "text-white"
+                            }`}
+                            style={
+                              soon
+                                ? undefined
+                                : { backgroundImage: "linear-gradient(135deg, rgb(254, 99, 3) 0%, rgb(255, 150, 80) 100%)" }
+                            }
+                          >
+                            <Icon className="size-6" strokeWidth={1.75} />
+                          </span>
+                          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                            <span className="font-satoshi text-[15px] leading-tight font-semibold text-foreground">{title}</span>
+                            <span className="text-xs leading-snug text-muted-foreground">{text}</span>
+                          </span>
+                          {soon ? (
+                            <span className="shrink-0 rounded-full bg-primary/10 px-2 py-1 font-satoshi text-[10px] leading-none font-bold tracking-wide text-primary uppercase">
+                              Soon
+                            </span>
+                          ) : (
+                            <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                          )}
+                        </Link>
+                      )
+                    })}
+                  </section>
+                ))}
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      <BannerCarousel />
+
+      <LevelProgress />
 
       <div className="flex flex-col gap-3">
         <SectionTitle title="Recent orders" to="/my-purchase" />
@@ -263,37 +391,6 @@ export function HomePage() {
           </div>
         )}
       </div>
-
-      {notices.length > 0 && <PromoSlider slides={notices} />}
-
-      {(telegram || email) && (
-        <div className="flex flex-col gap-2 rounded-2xl bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-0.5">
-            <p className="text-sm font-semibold text-foreground">Need help?</p>
-            <p className="text-xs text-muted-foreground">Questions about an order or a deposit? Contact our support team.</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {telegram && (
-              <a
-                href={telegram}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-full bg-primary px-4 py-2 text-xs font-medium text-white hover:bg-primary/90"
-              >
-                Chat on Telegram
-              </a>
-            )}
-            {email && (
-              <a
-                href={`mailto:${email}`}
-                className="rounded-full border border-border px-4 py-2 text-xs font-medium text-foreground hover:bg-muted"
-              >
-                Email support
-              </a>
-            )}
-          </div>
-        </div>
-      )}
 
       <AddFundsModal open={funds} onClose={() => setFunds(false)} />
     </div>

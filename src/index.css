@@ -127,6 +127,7 @@
   --animate-overlay-show: overlay-show 0.2s ease-out;
   --animate-overlay-hide: overlay-hide 0.2s ease-in;
   --animate-floaty: floaty 2s ease-in-out infinite alternate;
+  --animate-dot-fill: dot-fill 5s linear forwards;
 
   @keyframes slide-in-left { from { transform: translateX(-100%); } to { transform: translateX(0); } }
   @keyframes slide-out-left { from { transform: translateX(0); } to { transform: translateX(-100%); } }
@@ -143,6 +144,7 @@
   }
   @keyframes overlay-show { from { opacity: 0; } to { opacity: 1; } }
   @keyframes overlay-hide { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes dot-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   @keyframes floaty { from { transform: translateY(0); } to { transform: translateY(15px); } }
 }
 
