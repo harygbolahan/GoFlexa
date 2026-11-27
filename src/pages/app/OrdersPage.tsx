@@ -407,7 +407,7 @@ export function OrdersPage() {
         </div>
         <div className="mt-2 w-full rounded-2xl bg-background py-2 md:mt-4 md:p-6">
           {enabled.length > 1 && (
-            <div className="no-scrollbar mb-3 flex gap-2 overflow-x-auto px-2 md:px-6">
+            <div className="no-scrollbar mb-3 flex gap-2 overflow-x-auto md:px-6">
               {[null, ...enabled.map((v) => v.id)].map((v) => (
                 <button
                   key={v ?? "all"}
@@ -424,17 +424,18 @@ export function OrdersPage() {
               ))}
             </div>
           )}
-          <div className="no-scrollbar flex justify-stretch gap-1 overflow-x-auto border-b-border sm:gap-2 md:gap-8">
+          {/* Inset shadow = a full-width baseline the active tab's underline sits on (a border would be clipped by the scroll box). */}
+          <div className="no-scrollbar flex justify-stretch gap-1 overflow-x-auto shadow-[inset_0_-1px_0_0_var(--color-border)] sm:gap-2 md:gap-8">
             {TABS.map((t) => (
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                className={`relative w-full px-4 py-2 text-xs font-medium whitespace-nowrap transition md:text-sm ${
+                className={`relative w-full px-3 py-2.5 text-xs font-medium whitespace-nowrap transition sm:px-4 md:text-sm ${
                   tab === t.id ? "text-primary" : "text-muted-foreground hover:text-primary"
                 }`}
                 style={{ WebkitTapHighlightColor: "transparent" }}
               >
-                {tab === t.id && <span className="absolute inset-0 z-10 border-b border-b-primary md:border-b-2"></span>}
+                {tab === t.id && <span className="absolute inset-0 z-10 border-b-2 border-b-primary"></span>}
                 {t.label}
               </button>
             ))}

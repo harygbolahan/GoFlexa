@@ -53,8 +53,9 @@ const SERVICES: {
 }[] = [
   {
     to: "/logs",
-    title: "Verified Accounts",
-    short: "Verified Accounts",
+    title: "Social Media Accounts",
+    // Non-breaking space: "Social Media" stays on one line, "Accounts" goes below.
+    short: "Social Media\nAccounts",
     text: "Ready-made verified social media accounts",
     feature: "logs",
     Icon: LogsIcon,
@@ -163,29 +164,37 @@ export function HomePage() {
   const recent = (orders ?? []).slice(0, 5)
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3.5 md:gap-6">
       <DashboardPopup />
       <div
-        className="relative flex flex-col gap-5 overflow-hidden rounded-[28px] p-5 shadow-[0px_18px_40px_-12px_rgba(220,80,10,0.45)] md:p-6"
-        style={{ backgroundImage: "linear-gradient(120deg, rgb(214, 70, 12) 0%, rgb(240, 95, 25) 55%, rgb(252, 140, 70) 100%)" }}
+        className="relative flex flex-col gap-5 overflow-hidden rounded-[18px] bg-[rgb(7,5,10)] p-4 shadow-[0px_18px_40px_-14px_rgba(234,88,12,0.45)] min-[375px]:p-5 md:p-6"
+        style={{
+          // Dark card lit by orange glows (top, bottom-left, left), drawn in CSS so nothing extra loads.
+          backgroundImage:
+            "radial-gradient(ellipse 48% 42% at 55% 0%, rgba(234,88,12,0.75) 0%, rgba(234,88,12,0) 100%), radial-gradient(ellipse 42% 48% at 0% 100%, rgba(234,88,12,0.8) 0%, rgba(234,88,12,0) 100%), radial-gradient(ellipse 28% 38% at 0% 50%, rgba(234,88,12,0.3) 0%, rgba(234,88,12,0) 100%), radial-gradient(ellipse 30% 30% at 100% 100%, rgba(160,50,10,0.25) 0%, rgba(160,50,10,0) 100%)",
+        }}
       >
-        {/* Soft shapes behind the content, like the reference card */}
-        <span aria-hidden className="pointer-events-none absolute -right-8 -bottom-10 size-44 rotate-[-18deg] rounded-[40px] bg-white/10" />
-        <span aria-hidden className="pointer-events-none absolute right-14 -bottom-16 size-36 rotate-[24deg] rounded-[36px] bg-white/[0.07]" />
-        {/* A glow, a big ring, a few dots and a lower-left shape for extra depth */}
+        {/* Thin orange arcs that fade out along their length */}
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-0"
+          className="pointer-events-none absolute -top-[62%] left-[22%] aspect-square w-[72%] rounded-full border-[1.5px] border-[rgb(255,110,30)]"
           style={{
-            backgroundImage:
-              "radial-gradient(circle at 88% 8%, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 42%), radial-gradient(circle at 6% 100%, rgba(120,25,0,0.30) 0%, rgba(120,25,0,0) 45%)",
+            maskImage: "linear-gradient(90deg, rgba(0,0,0,0.55) 0%, transparent 35%, transparent 62%, #000 100%)",
+            WebkitMaskImage: "linear-gradient(90deg, rgba(0,0,0,0.55) 0%, transparent 35%, transparent 62%, #000 100%)",
           }}
         />
-        <span aria-hidden className="pointer-events-none absolute -top-14 right-24 size-40 rounded-full border-[18px] border-white/[0.08]" />
-        <span aria-hidden className="pointer-events-none absolute top-1/2 -left-10 size-28 rotate-[20deg] rounded-[28px] bg-white/[0.06]" />
-        <span aria-hidden className="pointer-events-none absolute top-5 right-5 size-2 rounded-full bg-white/40" />
-        <span aria-hidden className="pointer-events-none absolute top-14 right-[38%] size-1.5 rounded-full bg-white/30" />
-        <span aria-hidden className="pointer-events-none absolute right-[30%] bottom-6 size-2.5 rounded-full bg-white/25" />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-[12%] -left-[22%] aspect-square w-[42%] rounded-full border-[1.5px] border-[rgb(255,110,30)]"
+          style={{
+            maskImage: "linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.35) 40%, #000 100%)",
+            WebkitMaskImage: "linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.35) 40%, #000 100%)",
+          }}
+        />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -right-[8%] -bottom-[55%] aspect-square w-[34%] rounded-full border border-[rgba(255,110,30,0.35)]"
+        />
 
         <div className="relative flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-1">
@@ -206,26 +215,27 @@ export function HomePage() {
           </div>
           <Link
             to="/my-purchase"
-            className="shrink-0 rounded-full bg-white/20 px-4 py-2 font-satoshi text-xs font-medium text-white hover:bg-white/30"
+            className="shrink-0 rounded-full border border-white/15 bg-white/10 px-4 py-2 font-satoshi text-xs font-medium text-white hover:bg-white/20"
           >
             History
           </Link>
         </div>
 
-        <div className="relative grid grid-cols-2 gap-3">
+        {/* Labels never wrap: on narrow phones the text, gap and padding shrink instead. */}
+        <div className="relative grid grid-cols-2 gap-2.5 min-[375px]:gap-3">
           <button
             type="button"
             onClick={() => setFunds(true)}
-            className="flex items-center justify-center gap-2 rounded-2xl bg-white px-3 py-3.5 font-satoshi text-sm font-bold text-[rgb(190,60,10)] hover:bg-white/90"
+            className="flex min-w-0 items-center justify-center gap-1.5 rounded-xl bg-white px-2 py-3.5 font-satoshi text-[13px] font-bold whitespace-nowrap text-[rgb(190,60,10)] hover:bg-white/90 min-[375px]:gap-2 min-[375px]:px-3 min-[375px]:text-sm"
           >
-            <ArrowDown className="size-4" />
+            <ArrowDown className="hidden size-4 shrink-0 min-[360px]:block" />
             Add Money
           </button>
           <Link
             to="/account/wallet"
-            className="flex items-center justify-center gap-2 rounded-2xl bg-white/20 px-3 py-3.5 font-satoshi text-sm font-bold text-white hover:bg-white/30"
+            className="flex min-w-0 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2 py-3.5 font-satoshi text-[13px] font-bold whitespace-nowrap text-white backdrop-blur-sm hover:bg-white/20 min-[375px]:gap-2 min-[375px]:px-3 min-[375px]:text-sm"
           >
-            <Wallet className="size-4" />
+            <Wallet className="hidden size-4 shrink-0 min-[360px]:block" />
             Wallet Deposits
           </Link>
         </div>
@@ -254,7 +264,7 @@ export function HomePage() {
           No services are available right now. Please check back later.
         </p>
       ) : (
-        <div className="grid grid-cols-4 gap-2 rounded-[28px] bg-card p-3 shadow-[0px_4px_51.2px_0px_rgba(169,174,177,0.2)] sm:p-4">
+        <div className="grid grid-cols-4 gap-2 rounded-[18px] bg-card p-3 shadow-[0px_4px_51.2px_0px_rgba(169,174,177,0.2)] sm:p-4">
           {quick.map(({ to, short, soon, ...rest }) => {
             const Icon = SERVICE_ICON[to] ?? rest.Icon
             return (
@@ -267,7 +277,7 @@ export function HomePage() {
                     </span>
                   )}
                 </span>
-                <span className="min-h-[2.5em] w-full whitespace-pre-line break-words font-satoshi text-xs leading-tight font-medium text-foreground sm:text-[13px]">
+                <span className="min-h-[2.5em] w-full whitespace-pre-line break-words font-satoshi text-[11px] leading-tight font-medium text-foreground min-[375px]:text-xs sm:text-[13px]">
                   {short.replace(" ", "\n")}
                 </span>
               </Link>
@@ -278,7 +288,7 @@ export function HomePage() {
               <span className="flex size-14 items-center justify-center rounded-[20px] border border-card-border bg-background shadow-[0px_6px_14px_-6px_rgba(120,120,120,0.35)] transition-all group-hover:border-primary/50 group-active:scale-95 sm:size-16">
                 <LayoutGrid className="size-6 text-foreground" strokeWidth={1.75} />
               </span>
-              <span className="min-h-[2.5em] font-satoshi text-xs leading-tight font-medium text-foreground sm:text-[13px]">More</span>
+              <span className="min-h-[2.5em] font-satoshi text-[11px] leading-tight font-medium text-foreground min-[375px]:text-xs sm:text-[13px]">More</span>
             </button>
           )}
         </div>

@@ -137,6 +137,26 @@ export const AccountActive = ({ className }: { className?: string }) => (
   </svg>
 )
 
+/** Gift box for the Referral tab (a person icon would look like Account's). */
+const GIFT_BOW = "M10 5.9S8.9 2.6 6.9 2.6a1.65 1.65 0 0 0 0 3.3H10Zm0 0s1.1-3.3 3.1-3.3a1.65 1.65 0 0 1 0 3.3H10Z"
+
+export const ReferralActive = ({ className }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 20 20" fill="none" strokeWidth="1.4" strokeLinejoin="round">
+    <path d={GIFT_BOW} stroke="currentColor" />
+    <rect x="2.5" y="5.9" width="15" height="4" rx="1" fill="currentColor" />
+    <path d="M3.5 10.9h13v5.85c0 .83-.67 1.5-1.5 1.5H5c-.83 0-1.5-.67-1.5-1.5Z" fill="currentColor" />
+    <path d="M10 5.9v12.35" stroke="hsl(var(--background))" />
+  </svg>
+)
+
+export const ReferralInactive = ({ className }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round">
+    <path d={GIFT_BOW} />
+    <rect x="2.75" y="5.9" width="14.5" height="3.6" rx="0.9" />
+    <path d="M3.75 9.5v7.2c0 .63.52 1.15 1.15 1.15h10.2c.63 0 1.15-.52 1.15-1.15V9.5M10 5.9v11.95" />
+  </svg>
+)
+
 export const AccountInactive = ({ className }: { className?: string }) => (
   <svg className={className} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round">
     <circle cx="10" cy="6.25" r="3.25" />

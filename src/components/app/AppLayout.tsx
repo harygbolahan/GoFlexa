@@ -23,8 +23,11 @@ import {
   Nav2Inactive,
   Nav3Active,
   Nav3Inactive,
+  ReferralActive,
+  ReferralInactive,
 } from "@/components/app/bottomNavIcons"
 import { BarsIcon, ChevronIcon, FabIcon, SupportIcon } from "@/components/app/shellIcons"
+import { referralsEnabled, usePublicConfig } from "@/lib/api/config"
 
 const SUPPORT_PATH = "/account/support"
 
@@ -32,14 +35,14 @@ const BOTTOM_NAV = [
   { to: "/home", label: "Home", Active: Nav0Active, Inactive: Nav0Inactive, match: ["/home"] },
   { to: "/my-purchase", label: "Orders", Active: Nav2Active, Inactive: Nav2Inactive, match: ["/my-purchase", "/orders"] },
   { to: "/account/wallet", label: "Wallet", Active: Nav3Active, Inactive: Nav3Inactive, match: ["/account/wallet"] },
-  { to: "/account", label: "Account", Active: AccountActive, Inactive: AccountInactive, match: ["/account", "/referral"] },
+  { to: "/referral", label: "Referral", Active: ReferralActive, Inactive: ReferralInactive, match: ["/referral"] },
+  { to: "/account", label: "Account", Active: AccountActive, Inactive: AccountInactive, match: ["/account"] },
 ]
 
 /** Account is active on every account page except the wallet, which has its own tab. */
 const bottomActive = (pathname: string, item: (typeof BOTTOM_NAV)[number]) =>
   item.to === "/account"
-    ? (pathname === "/account" || pathname.startsWith("/account/") || pathname === "/referral") &&
-      pathname !== "/account/wallet"
+    ? (pathname === "/account" || pathname.startsWith("/account/")) && pathname !== "/account/wallet"
     : item.match.includes(pathname)
 
 /**
@@ -119,6 +122,9 @@ export function AppLayout({ variant = "sidebar" }: { variant?: LayoutVariant }) 
   const sidebar = variant === "sidebar"
   const { pathname } = useLocation()
   const navigate = useNavigate()
+  const config = usePublicConfig()
+  /** The Referral tab shows only while an admin has referrals switched on. */
+  const bottomItems = BOTTOM_NAV.filter((item) => item.to !== "/referral" || referralsEnabled(config))
   const { signOut } = useAuth()
   const { user } = useApp()
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -204,8 +210,8 @@ export function AppLayout({ variant = "sidebar" }: { variant?: LayoutVariant }) 
 
   const bottomNav = (
     <div className="fixed bottom-0 left-0 z-40 w-full md:hidden">
-      <div className="flex items-center justify-between bg-background px-6 py-4 shadow-[0px_-2px_80.7px_0px_rgba(200,209,212,0.25)]">
-        {BOTTOM_NAV.map((item) => {
+      <div className="flex items-center justify-between bg-background px-5 py-4 shadow-[0px_-2px_80.7px_0px_rgba(200,209,212,0.25)] min-[375px]:px-6">
+        {bottomItems.map((item) => {
           const active = bottomActive(pathname, item)
           return (
             <Link
