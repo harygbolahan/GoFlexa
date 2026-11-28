@@ -55,7 +55,6 @@ const bottomActive = (pathname: string, item: (typeof BOTTOM_NAV)[number]) =>
 const OWN_MOBILE_BAR = [
   "/tutorials",
   "/sms-service",
-  "/rentals",
   "/boost",
   "/sim",
   "/logs",

@@ -3,7 +3,6 @@ import { Link } from "react-router-dom"
 import {
   ArrowDown,
   BadgeCheck,
-  CalendarClock,
   ChevronRight,
   Gift,
   Globe,
@@ -31,7 +30,6 @@ import { AddFundsModal } from "@/components/app/wallet/AddFundsModal"
 import { Spinner } from "@/components/auth/Spinner"
 import { useApp } from "@/context/AppContext"
 import {
-  rentalsEnabled,
   serviceState,
   usePublicConfig,
   type PublicConfig,
@@ -53,8 +51,6 @@ const SERVICES: {
   text: string
   feature: Feature
   Icon: React.ComponentType<{ className?: string }>
-  /** A further condition on top of the feature switch. */
-  when?: (c: PublicConfig | null) => boolean
 }[] = [
   {
     to: "/logs",
@@ -72,15 +68,6 @@ const SERVICES: {
     text: "Receive verification codes on a foreign number",
     feature: "numbers",
     Icon: I_034b401,
-  },
-  {
-    to: "/rentals",
-    title: "Number Rentals",
-    short: "Number Rentals",
-    text: "Keep a foreign number for days",
-    feature: "numbers",
-    Icon: CalendarClock,
-    when: rentalsEnabled,
   },
   {
     to: "/boost",
@@ -104,7 +91,6 @@ const SERVICES: {
 const SERVICE_ICON: Record<string, LucideIcon> = {
   "/logs": BadgeCheck,
   "/sms-service": MessageSquareText,
-  "/rentals": CalendarClock,
   "/boost": Rocket,
   "/sim": Wifi,
   "/esim": Smartphone,
@@ -161,10 +147,7 @@ export function HomePage() {
 
   // Until /config loads, show everything rather than flash an empty grid.
   const services = [
-    ...SERVICES.filter((s) => config?.features?.[s.feature] !== false && (s.when?.(config) ?? true)).map((s) => ({
-      ...s,
-      soon: false,
-    })),
+    ...SERVICES.filter((s) => config?.features?.[s.feature] !== false).map((s) => ({ ...s, soon: false })),
     ...SOON_TILES.flatMap((service) => {
       const state = serviceState(config, service)
       if (state === "off") return []
@@ -281,7 +264,7 @@ export function HomePage() {
 
       {rented.length > 0 && (
         <Link
-          to="/rentals"
+          to="/sms-service"
           className="flex items-center justify-between gap-3 rounded-xl border border-success/40 bg-success-surface px-4 py-3 text-sm text-foreground"
         >
           <span>

@@ -17,6 +17,7 @@ import {
   type NumberType,
 } from "@/lib/api/numbers"
 import { formatMoney, toNumber } from "@/lib/api/wallet"
+import { rentalsEnabled, usePublicConfig } from "@/lib/api/config"
 import { VERIFY_EMAIL_PATH } from "@/lib/authRedirect"
 import { PlatformIcon, tileForCategory } from "@/pages/app/boost/platforms"
 import { SmsTutorialLink } from "@/pages/app/sms/SmsTutorialLink"
@@ -121,19 +122,24 @@ function SelectButton({
   )
 }
 
-/** The form for one kind of number: a one-time code, or a rental. */
+/** The two kinds of number, as the switch at the top shows them. */
+const TYPES: { key: NumberType; label: string; hint: string }[] = [
+  { key: "verification", label: "One-time code", hint: "A number for a few minutes, for one code." },
+  { key: "rental", label: "Long-term rental", hint: "Keep the number for days and receive every code from the service you pick." },
+]
+
 export function BuyNumber({
-  type,
   onBack,
   onBought,
 }: {
-  type: NumberType
   onBack: () => void
   onBought: (order: NumberOrder) => void
 }) {
   const { user, wallet, refreshWallet } = useApp()
   const [allServers, setServers] = useState<NumberServer[] | null>(null)
   const [loadError, setLoadError] = useState<string>()
+  const config = usePublicConfig()
+  const [type, setType] = useState<NumberType>("verification")
   const [days, setDays] = useState<number | null>(null)
   const [serverId, setServerId] = useState<number | null>(null)
   const [country, setCountry] = useState<string | null>(null)
@@ -149,7 +155,8 @@ export function BuyNumber({
   /** One key per choice, so a repeated tap can't buy twice. */
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID())
 
-  /** Rentals are only offered by some servers. */
+  /** Rentals are only offered by some servers, and an admin can stop new ones. */
+  const offersRentals = rentalsEnabled(config) && !!allServers?.some((s) => s.supports.rental)
   const servers = useMemo(
     () => allServers?.filter((s) => type !== "rental" || s.supports.rental) ?? null,
     [allServers, type]
@@ -164,15 +171,14 @@ export function BuyNumber({
         if (!live) return
         setServers(list)
         // One server: nothing to choose, go straight to the form.
-        const usable = list.filter((s) => type !== "rental" || s.supports.rental)
-        if (usable.length === 1) setServerId(usable[0].id)
+        if (list.length === 1) setServerId(list[0].id)
       },
       (err) => live && setLoadError(errorMessage(err))
     )
     return () => {
       live = false
     }
-  }, [type])
+  }, [])
 
   // The first page of the chosen server's services (searched on the server, so a
   // big catalogue never has to be downloaded whole).
@@ -258,6 +264,24 @@ export function BuyNumber({
     setIdempotencyKey(crypto.randomUUID())
   }
 
+  /** One-time code <-> rental: a server without rentals is dropped, and the service is chosen again. */
+  const switchType = (next: NumberType) => {
+    if (next === type) return
+    setType(next)
+    if (next === "rental" && server && !server.supports.rental) {
+      setServerId(null)
+      setCountry(null)
+    }
+    if (next === "rental" && (!server || !server.supports.rental)) {
+      const rentalServers = (allServers ?? []).filter((s) => s.supports.rental)
+      if (rentalServers.length === 1) setServerId(rentalServers[0].id)
+    }
+    setServiceQuery("")
+    setItem(null)
+    setDays(null)
+    setIdempotencyKey(crypto.randomUUID())
+  }
+
   const rentalOptions = (type === "rental" ? item?.rentals : null)?.filter((r) => r.price) ?? []
   const rentalOption = rentalOptions.find((r) => r.days === days) ?? null
 
@@ -324,7 +348,7 @@ export function BuyNumber({
         toast.error(
           <span>
             {err.message}{" "}
-            <Link to={VERIFY_EMAIL_PATH} state={{ send: true, from: type === "rental" ? "/rentals" : "/sms-service" }} className="underline">
+            <Link to={VERIFY_EMAIL_PATH} state={{ send: true, from: "/sms-service" }} className="underline">
               Verify now
             </Link>
           </span>
@@ -507,17 +531,30 @@ export function BuyNumber({
         >
           <I_7926f34 className="size-4" />
         </button>
-        <p className="font-satoshi text-2xl font-bold text-foreground lg:text-[32px]">
-          {type === "rental" ? "Rent a number" : "SMS"}
-        </p>
+        <p className="font-satoshi text-2xl font-bold text-foreground lg:text-[32px]">SMS</p>
       </div>
       <div className="flex w-full flex-col gap-5">
-        {type === "verification" ? (
-          <SmsTutorialLink />
-        ) : (
-          <p className="rounded-lg bg-gray20 px-4 py-3 text-xs text-muted-foreground">
-            Keep one number for days. It receives every code from the service you pick, until the rental ends.
-          </p>
+        <SmsTutorialLink />
+        {offersRentals && (
+          <div className="flex w-full flex-col gap-1.5">
+            <div role="tablist" aria-label="Kind of number" className="flex w-full gap-1 rounded-full bg-gray20 p-1">
+              {TYPES.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={type === t.key}
+                  onClick={() => switchType(t.key)}
+                  className={`flex-1 rounded-full py-2 text-center text-sm font-medium transition-colors ${
+                    type === t.key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <p className="px-1 text-xs text-muted-foreground">{TYPES.find((t) => t.key === type)?.hint}</p>
+          </div>
         )}
         {body}
       </div>

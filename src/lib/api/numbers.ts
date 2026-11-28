@@ -143,12 +143,12 @@ export const numbersApi = {
   finish: (uuid: string) => api<NumberOrder>(`/numbers/orders/${uuid}/finish`, { method: "POST" }),
 
   /**
-   * The user's one-time numbers or rentals (without renewals), newest first
-   * (no details). `status` is a comma list.
+   * The user's number orders, newest first (no details). With a `type`, only
+   * one-time numbers or only rentals (without renewals). `status` is a comma list.
    */
-  orders: (type: NumberType, { page = 1, perPage = 20, status }: { page?: number; perPage?: number; status?: string } = {}) =>
+  orders: (type: NumberType | null, { page = 1, perPage = 20, status }: { page?: number; perPage?: number; status?: string } = {}) =>
     apiPage<NumberOrder>("/orders", {
-      query: { vertical: "numbers", number_type: type, status, page, per_page: perPage },
+      query: { vertical: "numbers", number_type: type ?? undefined, status, page, per_page: perPage },
     }),
 }
 

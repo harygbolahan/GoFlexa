@@ -38,7 +38,6 @@ import { HomePage as InternalHomePage } from "@/pages/app/HomePage"
 import { ProductModalProvider } from "@/components/app/ProductModal"
 import { MarketplacePage } from "@/pages/app/MarketplacePage"
 import { SmsServicePage } from "@/pages/app/SmsServicePage"
-import { RentalsPage } from "@/pages/app/RentalsPage"
 import { BoostPage } from "@/pages/app/BoostPage"
 import { VirtualCardPage } from "@/pages/app/VirtualCardPage"
 import { GiftcardsPage } from "@/pages/app/GiftcardsPage"
@@ -188,7 +187,7 @@ export function App() {
                   <Route path="/home" element={<InternalHomePage />} />
                   <Route path="/marketplace" element={<MarketplacePage />} />
                   <Route path="/sms-service" element={<SmsServicePage />} />
-                  <Route path="/rentals" element={<RentalsPage />} />
+                  <Route path="/rentals" element={<Navigate to="/sms-service" replace />} />
                   <Route path="/boost" element={<BoostPage />} />
                   <Route path="/virtual-card" element={<VirtualCardPage />} />
                   <Route
