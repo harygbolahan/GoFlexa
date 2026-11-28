@@ -12,6 +12,7 @@ import {
   emailVerificationRequired,
   loadPublicConfig,
   phoneRequirement,
+  referralsEnabled,
   registrationOpen,
   usePublicConfig,
 } from "@/lib/api/config"
@@ -38,10 +39,17 @@ const API_FIELDS: Record<string, Field> = {
   password_confirmation: "confirm",
 }
 
+/** Referral codes are letters and numbers only, 16 at most. */
+const cleanReferralCode = (value: string) =>
+  value.replace(/[^a-z0-9]/gi, "").toUpperCase().slice(0, 16)
+
 export function SignUpPage() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const ref = (params.get("ref") ?? params.get("referralId") ?? "").trim().slice(0, 16)
+  // A referral link fills the code in; it can also be typed by hand.
+  const [ref, setRef] = useState(() =>
+    cleanReferralCode(params.get("ref") ?? params.get("referralId") ?? "")
+  )
   const { register } = useAuth()
   const config = usePublicConfig()
   const phoneMode = phoneRequirement(config)
@@ -244,6 +252,20 @@ export function SignUpPage() {
               onChange={(e) => setConfirm(e.target.value)}
               error={errors.confirm}
             />
+            {referralsEnabled(config) && (
+              <AuthInput
+                label="Referral code"
+                optional
+                type="text"
+                name="ref"
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                placeholder="Enter a referral code"
+                value={ref}
+                onChange={(e) => setRef(cleanReferralCode(e.target.value))}
+              />
+            )}
             <div className="col-span-full flex flex-col">
               <div className="flex items-center">
                 <input
@@ -261,7 +283,7 @@ export function SignUpPage() {
                   ,
                   <Link className="ml-1 text-info" to="/privacy-policy" target="_blank">
                     Privacy Policy
-                  </Link>
+                  </Link>{" "}
                   and
                   <Link className="ml-1 text-info" to="/refund-policy" target="_blank">
                     Refund Policy

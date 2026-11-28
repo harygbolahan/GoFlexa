@@ -302,7 +302,7 @@ export function LogsPage() {
             onBought={(order) => {
               void refreshWallet()
               setBuying(null)
-              navigate(`/my-purchase?order=${order.uuid}`)
+              navigate(`/my-purchase/${order.uuid}`)
             }}
           />
         )}

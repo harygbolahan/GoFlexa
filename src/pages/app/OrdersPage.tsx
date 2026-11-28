@@ -1,19 +1,11 @@
 import { useCallback, useEffect, useEffectEvent, useState } from "react"
-import { useNavigate, useSearchParams } from "react-router-dom"
-import { toast } from "react-toastify"
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom"
 import { I_506a6de, I_62b828b, I_dbd8e5e } from "@/components/icons/gen"
-import { Modal } from "@/components/app/Modal"
 import { BoostIcon, EsimIcon, MarketplaceIcon, SimIcon, SmsIcon } from "@/components/app/navIcons"
 import { Spinner } from "@/components/auth/Spinner"
 import { useApp } from "@/context/AppContext"
-import { accountsApi, type AccountOrder } from "@/lib/api/accounts"
-import { boostingApi, type BoostOrder } from "@/lib/api/boosting"
-import { errorMessage } from "@/lib/api/client"
 import { usePublicConfig } from "@/lib/api/config"
-import { dataApi, type DataOrder } from "@/lib/api/data"
-import { esimApi, type EsimOrder } from "@/lib/api/esim"
 import type { NumberOrder } from "@/lib/api/numbers"
-import { numbersApi } from "@/lib/api/numbers"
 import {
   ORDER_STATUS_LABEL,
   ordersApi,
@@ -23,14 +15,11 @@ import {
   type OrderStatus,
   type Vertical,
 } from "@/lib/api/orders"
-import type { SupportIntent } from "@/lib/api/support"
 import { formatMoney } from "@/lib/api/wallet"
 import { usePagedList } from "@/lib/usePagedList"
-import { BoostOrderDetail, STATUS_CLASS } from "@/pages/app/boost/BoostOrderDetail"
-import { AccountOrderDetail } from "@/pages/app/orders/AccountOrderDetail"
-import { EsimOrderDetail } from "@/pages/app/orders/EsimOrderDetail"
-import { DataOrderView } from "@/pages/app/sim/DataOrders"
-import { NumberOrderCard, statusOf } from "@/pages/app/sms/NumberOrderCard"
+import { STATUS_CLASS } from "@/pages/app/boost/BoostOrderDetail"
+import { fetchFull, isUnsettled } from "@/pages/app/orders/fetchOrder"
+import { statusOf } from "@/pages/app/sms/NumberOrderCard"
 
 const TABS: { id: string; label: string; statuses?: OrderStatus[] }[] = [
   { id: "all", label: "All" },
@@ -50,119 +39,43 @@ const ICON = Object.fromEntries(VERTICALS.map((v) => [v.id, v.Icon])) as Record<
 
 /** Orders still in progress are re-read this often while on screen. */
 const LIST_POLL_MS = 15_000
-const DETAIL_POLL_MS = 10_000
 const SEARCH_DELAY_MS = 400
 
-const isUnsettled = (o: Order) => o.status === "pending" || o.status === "active" || o.status === "needs_review"
-
-/** The full order from its own vertical's endpoint (numbers are re-checked with the supplier there). */
-function fetchFull(o: Order): Promise<Order> {
-  switch (o.vertical) {
-    case "numbers":
-      return numbersApi.order(o.uuid)
-    case "boosting":
-      return boostingApi.show(o.uuid)
-    case "data":
-      return dataApi.show(o.uuid)
-    case "esim":
-      return esimApi.show(o.uuid)
-    case "logs":
-      return accountsApi.show(o.uuid)
-    default:
-      return ordersApi.show(o.uuid)
-  }
-}
-
 const formatDate = (iso: string) => new Date(iso).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })
-
-function OrderFooter({ order }: { order: Order }) {
-  const navigate = useNavigate()
-  const id = shortOrderId(order.uuid)
-  const what = order.description ?? VERTICAL_LABEL[order.vertical] ?? order.vertical
-  const report = () =>
-    navigate("/account/support", {
-      state: {
-        newTicket: {
-          category: "order",
-          subject: `Order #${id} – ${what}`.slice(0, 150),
-          order: order.uuid,
-          orderLabel: `#${id} · ${what}`,
-        },
-      } satisfies SupportIntent,
-    })
-  return (
-    <div className="flex flex-col gap-3">
-      {order.timeline && order.timeline.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <p className="text-xs font-semibold text-foreground">Timeline</p>
-          <ol className="flex flex-col gap-1.5 border-l border-border-light pl-3">
-            {order.timeline.map((t, i) => (
-              <li key={i} className="flex items-center justify-between gap-3 text-xs">
-                <span className="text-foreground">{ORDER_STATUS_LABEL[t.status]}</span>
-                <span className="text-muted-foreground">{formatDate(t.at)}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
-      <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-        <span className="flex items-center gap-2">
-          Order #{id} · {order.server}
-          <button
-            type="button"
-            className="font-medium text-primary"
-            onClick={() => {
-              void navigator.clipboard?.writeText(id)
-              toast.success("Order number copied")
-            }}
-          >
-            Copy
-          </button>
-        </span>
-        <button type="button" className="shrink-0 font-medium text-destructive" onClick={report}>
-          Report issue
-        </button>
-      </div>
-    </div>
-  )
-}
 
 export function OrdersPage() {
   const navigate = useNavigate()
   const { refreshWallet } = useApp()
   const config = usePublicConfig()
-  const [tab, setTab] = useState(TABS[0].id)
-  const [vertical, setVertical] = useState<Vertical | null>(null)
-  const [query, setQuery] = useState("")
-  const [search, setSearch] = useState("")
-  const [version, setVersion] = useState(0)
-  const [selected, setSelected] = useState<Order | null>(null)
-  const [opening, setOpening] = useState<string | null>(null)
+  // The filters live in the address, so they're still there on the way back from an order.
   const [params, setParams] = useSearchParams()
+  const tab = TABS.find((t) => t.id === params.get("tab"))?.id ?? TABS[0].id
+  const vertical = VERTICALS.find((v) => v.id === params.get("service"))?.id ?? null
+  const search = params.get("q") ?? ""
+  const [query, setQuery] = useState(search)
+  const [version, setVersion] = useState(0)
   const linked = params.get("order")
 
-  // /my-purchase?order=<uuid> (e.g. from a support ticket) opens that order.
-  useEffect(() => {
-    if (!linked) return
-    let live = true
-    ordersApi
-      .show(linked)
-      .then(fetchFull)
-      .then(
-        (full) => live && setSelected(full),
-        (err) => live && toast.error(errorMessage(err))
-      )
-      .finally(() => live && setParams((p) => (p.delete("order"), p), { replace: true }))
-    return () => {
-      live = false
-    }
-  }, [linked, setParams])
+  const setFilter = useCallback(
+    (key: "tab" | "service" | "q", value: string | null) =>
+      setParams(
+        (p) => {
+          if (value) p.set(key, value)
+          else p.delete(key)
+          return p
+        },
+        { replace: true }
+      ),
+    [setParams]
+  )
 
   // Search once typing pauses.
   useEffect(() => {
-    const timer = setTimeout(() => setSearch(query.trim()), SEARCH_DELAY_MS)
+    const next = query.trim()
+    if (next === search) return
+    const timer = setTimeout(() => setFilter("q", next), SEARCH_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [query])
+  }, [query, search, setFilter])
 
   const enabled = VERTICALS.filter((v) => config?.features?.[v.id] !== false)
   const fetchOrders = useCallback(
@@ -181,7 +94,6 @@ export function OrdersPage() {
   const update = (fresh: Order) => {
     const before = list.items?.find((o) => o.uuid === fresh.uuid)
     list.setItems((items) => items?.map((o) => (o.uuid === fresh.uuid ? { ...o, ...fresh } : o)) ?? items)
-    setSelected((s) => (s?.uuid === fresh.uuid ? fresh : s))
     if (before && before.status !== fresh.status) void refreshWallet()
   }
   const onPolled = useEffectEvent(update)
@@ -196,90 +108,12 @@ export function OrdersPage() {
     const refresh = () => {
       for (const key of openKey.split(",")) {
         const [v, uuid] = key.split(":")
-        fetchFull({ vertical: v, uuid } as Order).then(onPolled, () => {})
+        fetchFull({ vertical: v as Vertical, uuid }).then(onPolled, () => {})
       }
     }
     const timer = setInterval(refresh, LIST_POLL_MS)
     return () => clearInterval(timer)
   }, [openKey])
-
-  // The open order, refreshed until it settles (data orders poll themselves).
-  const selectedKey = selected && isUnsettled(selected) && selected.vertical !== "data" ? `${selected.vertical}:${selected.uuid}` : null
-  useEffect(() => {
-    if (!selectedKey) return
-    const [v, uuid] = selectedKey.split(":")
-    const timer = setInterval(() => fetchFull({ vertical: v, uuid } as Order).then(onPolled, () => {}), DETAIL_POLL_MS)
-    return () => clearInterval(timer)
-  }, [selectedKey])
-
-  const openOrder = async (o: Order) => {
-    setOpening(o.uuid)
-    try {
-      setSelected(await fetchFull(o))
-    } catch (err) {
-      toast.error(errorMessage(err))
-    } finally {
-      setOpening(null)
-    }
-  }
-
-  const close = () => setSelected(null)
-
-  let detail: React.ReactNode = null
-  if (selected) {
-    const footer = <OrderFooter order={selected} />
-    switch (selected.vertical) {
-      case "numbers":
-        detail = (
-          <div className="flex flex-col gap-4 p-4">
-            <NumberOrderCard order={selected as NumberOrder} onChange={update} />
-            {footer}
-            <button type="button" className="appBtn w-full" onClick={close}>
-              Close
-            </button>
-          </div>
-        )
-        break
-      case "boosting":
-        detail = (
-          <div className="flex flex-col">
-            <BoostOrderDetail order={selected as BoostOrder} onChange={update} />
-            <div className="flex flex-col gap-4 px-5 pb-5">
-              {footer}
-              <button type="button" className="appBtn w-full" onClick={close}>
-                Close
-              </button>
-            </div>
-          </div>
-        )
-        break
-      case "data":
-        detail = (
-          <DataOrderView order={selected as DataOrder} onClose={close} onChange={update}>
-            {footer}
-          </DataOrderView>
-        )
-        break
-      case "esim":
-      case "logs":
-        detail = (
-          <div className="flex flex-col">
-            {selected.vertical === "esim" ? (
-              <EsimOrderDetail order={selected as EsimOrder} />
-            ) : (
-              <AccountOrderDetail order={selected as AccountOrder} onChange={update} />
-            )}
-            <div className="flex flex-col gap-4 px-5 pb-5">
-              {footer}
-              <button type="button" className="appBtn w-full" onClick={close}>
-                Close
-              </button>
-            </div>
-          </div>
-        )
-        break
-    }
-  }
 
   const filtered = tab !== "all" || vertical !== null || search !== ""
 
@@ -315,16 +149,14 @@ export function OrdersPage() {
         {list.items.map((o) => {
           const Icon = ICON[o.vertical] ?? MarketplaceIcon
           return (
-            <button
+            <Link
               key={o.uuid}
-              type="button"
-              disabled={opening !== null}
-              onClick={() => void openOrder(o)}
+              to={`/my-purchase/${o.uuid}`}
               className="flex w-full items-center justify-between gap-3 rounded-[22px] border border-card-border bg-gray20/50 p-2.5 text-left outline-none hover:bg-gray20 focus-visible:ring-2 focus-visible:ring-primary md:p-4"
             >
               <div className="flex min-w-0 flex-1 items-center gap-2 md:gap-3">
                 <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-destructive-surface text-primary md:size-14">
-                  {opening === o.uuid ? <Spinner className="size-5" /> : <Icon className="size-5 md:size-6" />}
+                  <Icon className="size-5 md:size-6" />
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <h3 className="truncate text-sm font-medium text-foreground md:text-base">
@@ -352,7 +184,7 @@ export function OrdersPage() {
                 </span>
                 {o.refunded && <span className="text-[11px] text-info">{formatMoney(o.refunded)} refunded</span>}
               </div>
-            </button>
+            </Link>
           )
         })}
         {list.hasMore && (
@@ -369,6 +201,9 @@ export function OrdersPage() {
       </>
     )
   }
+
+  // /my-purchase?order=<uuid> (older links, e.g. in notifications and emails) is that order's page.
+  if (linked) return <Navigate to={`/my-purchase/${encodeURIComponent(linked)}`} replace />
 
   return (
     <div>
@@ -412,7 +247,7 @@ export function OrdersPage() {
                 <button
                   key={v ?? "all"}
                   type="button"
-                  onClick={() => setVertical(v)}
+                  onClick={() => setFilter("service", v)}
                   className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                     vertical === v
                       ? "border-primary bg-destructive-surface text-primary"
@@ -429,7 +264,7 @@ export function OrdersPage() {
             {TABS.map((t) => (
               <button
                 key={t.id}
-                onClick={() => setTab(t.id)}
+                onClick={() => setFilter("tab", t.id === TABS[0].id ? null : t.id)}
                 className={`relative w-full px-3 py-2.5 text-xs font-medium whitespace-nowrap transition sm:px-4 md:text-sm ${
                   tab === t.id ? "text-primary" : "text-muted-foreground hover:text-primary"
                 }`}
@@ -443,10 +278,6 @@ export function OrdersPage() {
           <div className="space-y-4 pt-4 md:px-6">{content}</div>
         </div>
       </div>
-
-      <Modal open={selected !== null} onClose={close} width={480}>
-        {detail}
-      </Modal>
     </div>
   )
 }

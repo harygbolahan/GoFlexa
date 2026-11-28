@@ -4,11 +4,14 @@ interface AuthInputProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "required"> {
   label: string
   error?: string
+  /** Labels the field "(optional)" instead of marking it required. */
+  optional?: boolean
 }
 
 export function AuthInput({
   label,
   error,
+  optional,
   type = "text",
   className = "",
   ...props
@@ -24,7 +27,11 @@ export function AuthInput({
         className="text-sm font-medium text-secondary-foreground md:text-base"
       >
         {label}
-        <span className="ml-1 text-primary">*</span>
+        {optional ? (
+          <span className="ml-1 font-normal text-muted-foreground">(optional)</span>
+        ) : (
+          <span className="ml-1 text-primary">*</span>
+        )}
       </label>
       <div className="relative">
         <input

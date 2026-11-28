@@ -135,7 +135,7 @@ export function TicketThread({
             {ticket.order_uuid && (
               <>
                 {" · "}
-                <Link to={`/my-purchase?order=${ticket.order_uuid}`} className="font-medium text-primary hover:underline">
+                <Link to={`/my-purchase/${ticket.order_uuid}`} className="font-medium text-primary hover:underline">
                   Order #{shortOrderId(ticket.order_uuid)}
                 </Link>
               </>

@@ -66,7 +66,7 @@ function explain(o: DataOrder): string {
 
 /**
  * One order's status, polled while it's unfinished. Used after a purchase, from the history and
- * from the Orders page. `children` go just above the Close button.
+ * on the order's page. `children` go just above the Close button.
  */
 export function DataOrderView({
   order,
@@ -75,7 +75,8 @@ export function DataOrderView({
   children,
 }: {
   order: DataOrder
-  onClose: () => void
+  /** Shows a Close button; left out where the view is a page of its own. */
+  onClose?: () => void
   /** Each fresh copy while polling. */
   onChange?: (order: DataOrder) => void
   children?: React.ReactNode
@@ -133,9 +134,11 @@ export function DataOrderView({
         </p>
       )}
       {children}
-      <button type="button" className="appBtn w-full" onClick={onClose}>
-        Close
-      </button>
+      {onClose && (
+        <button type="button" className="appBtn w-full" onClick={onClose}>
+          Close
+        </button>
+      )}
     </div>
   )
 }

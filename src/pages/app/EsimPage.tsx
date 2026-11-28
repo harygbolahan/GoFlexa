@@ -240,7 +240,7 @@ function EsimOrderView({
     <div className="flex flex-col">
       <EsimOrderDetail order={order} />
       <div className="flex gap-2 px-5 pb-5">
-        <Link to={`/my-purchase?order=${order.uuid}`} className="appOutlineBtn flex flex-1 items-center justify-center">
+        <Link to={`/my-purchase/${order.uuid}`} className="appOutlineBtn flex flex-1 items-center justify-center">
           Order details
         </Link>
         <button type="button" className="appBtn flex-1" onClick={onClose}>

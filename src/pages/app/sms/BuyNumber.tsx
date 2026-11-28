@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { toast } from "react-toastify"
-import { I_18a6e45, I_4235ee4, I_7926f34, I_f219f2d } from "@/components/icons/gen"
+import { I_18a6e45, I_7926f34 } from "@/components/icons/gen"
 import { Flag } from "@/components/app/Flag"
 import { PickerModal } from "@/components/app/PickerModal"
 import { Spinner } from "@/components/auth/Spinner"
@@ -19,6 +19,7 @@ import {
 import { formatMoney, toNumber } from "@/lib/api/wallet"
 import { VERIFY_EMAIL_PATH } from "@/lib/authRedirect"
 import { PlatformIcon, tileForCategory } from "@/pages/app/boost/platforms"
+import { SmsTutorialLink } from "@/pages/app/sms/SmsTutorialLink"
 
 /** The logo of a service, found by its name (a lettered tile when we have no logo for it). */
 function ServiceLogo({ name, className = "size-7" }: { name: string; className?: string }) {
@@ -120,25 +121,19 @@ function SelectButton({
   )
 }
 
-/** The two kinds of number, as the switch at the top shows them. */
-const TYPES: { key: NumberType; label: string; hint: string }[] = [
-  { key: "verification", label: "One-time code", hint: "A number for a few minutes, for one code." },
-  { key: "rental", label: "Long-term rental", hint: "Keep the number for days and receive every SMS sent to it." },
-]
-
+/** The form for one kind of number: a one-time code, or a rental. */
 export function BuyNumber({
+  type,
   onBack,
   onBought,
-  initialType = "verification",
 }: {
+  type: NumberType
   onBack: () => void
   onBought: (order: NumberOrder) => void
-  initialType?: NumberType
 }) {
   const { user, wallet, refreshWallet } = useApp()
   const [allServers, setServers] = useState<NumberServer[] | null>(null)
   const [loadError, setLoadError] = useState<string>()
-  const [type, setType] = useState<NumberType>(initialType)
   const [days, setDays] = useState<number | null>(null)
   const [serverId, setServerId] = useState<number | null>(null)
   const [country, setCountry] = useState<string | null>(null)
@@ -155,7 +150,6 @@ export function BuyNumber({
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID())
 
   /** Rentals are only offered by some servers. */
-  const offersRentals = !!allServers?.some((s) => s.supports.rental)
   const servers = useMemo(
     () => allServers?.filter((s) => type !== "rental" || s.supports.rental) ?? null,
     [allServers, type]
@@ -170,7 +164,7 @@ export function BuyNumber({
         if (!live) return
         setServers(list)
         // One server: nothing to choose, go straight to the form.
-        const usable = list.filter((s) => initialType !== "rental" || s.supports.rental)
+        const usable = list.filter((s) => type !== "rental" || s.supports.rental)
         if (usable.length === 1) setServerId(usable[0].id)
       },
       (err) => live && setLoadError(errorMessage(err))
@@ -178,7 +172,7 @@ export function BuyNumber({
     return () => {
       live = false
     }
-  }, [initialType])
+  }, [type])
 
   // The first page of the chosen server's services (searched on the server, so a
   // big catalogue never has to be downloaded whole).
@@ -264,24 +258,6 @@ export function BuyNumber({
     setIdempotencyKey(crypto.randomUUID())
   }
 
-  /** One-time code <-> rental: a server without rentals is dropped, and the service is chosen again. */
-  const switchType = (next: NumberType) => {
-    if (next === type) return
-    setType(next)
-    if (next === "rental" && server && !server.supports.rental) {
-      setServerId(null)
-      setCountry(null)
-    }
-    if (next === "rental" && (!server || !server.supports.rental)) {
-      const rentalServers = (allServers ?? []).filter((s) => s.supports.rental)
-      if (rentalServers.length === 1) setServerId(rentalServers[0].id)
-    }
-    setServiceQuery("")
-    setItem(null)
-    setDays(null)
-    setIdempotencyKey(crypto.randomUUID())
-  }
-
   const rentalOptions = (type === "rental" ? item?.rentals : null)?.filter((r) => r.price) ?? []
   const rentalOption = rentalOptions.find((r) => r.days === days) ?? null
 
@@ -331,7 +307,7 @@ export function BuyNumber({
       const order = await numbersApi.buy(choice, price?.amount ?? null, idempotencyKey)
       void refreshWallet()
       toast.success(
-        type === "rental" ? `Number ready for ${days} days. Every SMS will show here.` : "Number ready. Waiting for the SMS…"
+        type === "rental" ? `Number ready for ${days} days. Your codes will show here.` : "Number ready. Waiting for the SMS…"
       )
       onBought(order)
     } catch (err) {
@@ -348,7 +324,7 @@ export function BuyNumber({
         toast.error(
           <span>
             {err.message}{" "}
-            <Link to={VERIFY_EMAIL_PATH} state={{ send: true, from: "/sms-service" }} className="underline">
+            <Link to={VERIFY_EMAIL_PATH} state={{ send: true, from: type === "rental" ? "/rentals" : "/sms-service" }} className="underline">
               Verify now
             </Link>
           </span>
@@ -531,39 +507,17 @@ export function BuyNumber({
         >
           <I_7926f34 className="size-4" />
         </button>
-        <p className="font-satoshi text-2xl font-bold text-foreground lg:text-[32px]">SMS</p>
+        <p className="font-satoshi text-2xl font-bold text-foreground lg:text-[32px]">
+          {type === "rental" ? "Rent a number" : "SMS"}
+        </p>
       </div>
       <div className="flex w-full flex-col gap-5">
-        <a
-          href="https://youtu.be/FxChcfD0q3E?si=qADQfaNikDKQSoag"
-          target="_blank"
-          rel="noreferrer"
-          className="flex w-full items-start gap-2 rounded-lg bg-destructive-surface px-4 py-3.5"
-        >
-          <I_4235ee4 className="size-4 shrink-0 text-[#FF0000]" />
-          <span className="flex-1 text-xs font-medium text-foreground">Watch tutorial on how to get SMS orders</span>
-          <I_f219f2d className="size-5 shrink-0 text-primary" />
-        </a>
-        {offersRentals && (
-          <div className="flex w-full flex-col gap-1.5">
-            <div role="tablist" aria-label="Kind of number" className="flex w-full gap-1 rounded-full bg-gray20 p-1">
-              {TYPES.map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={type === t.key}
-                  onClick={() => switchType(t.key)}
-                  className={`flex-1 rounded-full py-2 text-center text-sm font-medium transition-colors ${
-                    type === t.key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-            <p className="px-1 text-xs text-muted-foreground">{TYPES.find((t) => t.key === type)?.hint}</p>
-          </div>
+        {type === "verification" ? (
+          <SmsTutorialLink />
+        ) : (
+          <p className="rounded-lg bg-gray20 px-4 py-3 text-xs text-muted-foreground">
+            Keep one number for days. It receives every code from the service you pick, until the rental ends.
+          </p>
         )}
         {body}
       </div>

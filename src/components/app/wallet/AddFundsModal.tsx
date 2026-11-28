@@ -390,17 +390,7 @@ function AddFunds() {
         </div>
       )}
 
-      <div className="flex items-start gap-1.5 rounded-[10px] border border-primary bg-destructive-surface p-2.5 sm:p-[14px]">
-        <I_081f019 className="mt-0.5 size-4.5 shrink-0 text-primary sm:size-6" />
-        <div className="flex flex-col gap-0.5 text-[10.5px] sm:text-xs">
-          <p className="font-satoshi font-bold text-foreground">Secured and Trusted</p>
-          <p className="font-satoshi text-foreground">
-            You&apos;ll pay on {method.label}&apos;s secure page. Your wallet is credited once they confirm the payment.
-            {fee && ` ${fee}`}
-          </p>
-        </div>
-      </div>
-
+      {/* The button comes before the reassurance box so short phones don't cut it off. */}
       <div className="flex flex-col items-center gap-1.5">
         <button
           type="button"
@@ -413,6 +403,17 @@ function AddFunds() {
         <div className="flex items-center gap-1 text-foreground">
           <I_2165eca />
           <p className="font-satoshi text-[9px] sm:text-[10px]">You will be redirected to a secure service provider</p>
+        </div>
+      </div>
+
+      <div className="flex shrink-0 items-start gap-1.5 rounded-[10px] border border-primary bg-destructive-surface p-2.5 sm:p-[14px]">
+        <I_081f019 className="mt-0.5 size-4.5 shrink-0 text-primary sm:size-6" />
+        <div className="flex flex-col gap-0.5 text-[10.5px] sm:text-xs">
+          <p className="font-satoshi font-bold text-foreground">Secured and Trusted</p>
+          <p className="font-satoshi text-foreground">
+            You&apos;ll pay on {method.label}&apos;s secure page. Your wallet is credited once they confirm the payment.
+            {fee && ` ${fee}`}
+          </p>
         </div>
       </div>
     </>

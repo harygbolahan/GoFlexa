@@ -38,6 +38,7 @@ import { HomePage as InternalHomePage } from "@/pages/app/HomePage"
 import { ProductModalProvider } from "@/components/app/ProductModal"
 import { MarketplacePage } from "@/pages/app/MarketplacePage"
 import { SmsServicePage } from "@/pages/app/SmsServicePage"
+import { RentalsPage } from "@/pages/app/RentalsPage"
 import { BoostPage } from "@/pages/app/BoostPage"
 import { VirtualCardPage } from "@/pages/app/VirtualCardPage"
 import { GiftcardsPage } from "@/pages/app/GiftcardsPage"
@@ -51,6 +52,7 @@ import { ProxyPage } from "@/pages/app/ProxyPage"
 import { ServiceGate } from "@/pages/app/soon/ServiceGate"
 import { WalletPage } from "@/pages/app/WalletPage"
 import { OrdersPage } from "@/pages/app/OrdersPage"
+import { OrderPage } from "@/pages/app/orders/OrderPage"
 import { CheckoutPage } from "@/pages/app/CheckoutPage"
 import { ReferralPage } from "@/pages/app/ReferralPage"
 import { SettingsPage } from "@/pages/app/SettingsPage"
@@ -186,6 +188,7 @@ export function App() {
                   <Route path="/home" element={<InternalHomePage />} />
                   <Route path="/marketplace" element={<MarketplacePage />} />
                   <Route path="/sms-service" element={<SmsServicePage />} />
+                  <Route path="/rentals" element={<RentalsPage />} />
                   <Route path="/boost" element={<BoostPage />} />
                   <Route path="/virtual-card" element={<VirtualCardPage />} />
                   <Route
@@ -227,6 +230,7 @@ export function App() {
                   <Route path="/account/wallet" element={<WalletPage />} />
                   <Route path="/referral" element={<ReferralPage />} />
                   <Route path="/my-purchase" element={<OrdersPage />} />
+                  <Route path="/my-purchase/:uuid" element={<OrderPage />} />
                   <Route path="/account" element={<ProfilePage />} />
                   <Route path="/account/settings" element={<SettingsPage />} />
                   <Route path="/account/levels" element={<LevelsPage />} />

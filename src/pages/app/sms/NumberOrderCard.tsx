@@ -148,7 +148,9 @@ export function NumberOrderCard({ order, onChange, onDone }: Props) {
       )}
       {isRental && messages.length === 0 && (
         <p className="rounded-lg bg-background px-3 py-3 text-center text-xs text-muted-foreground">
-          {open ? "No SMS yet. Every SMS sent to this number will show here." : "No SMS arrived during this rental."}
+          {open || order.status === "needs_review"
+            ? "No SMS yet. Codes for the service you rented will show here."
+            : "No SMS arrived during this rental."}
         </p>
       )}
       {(isRental ? [...messages].reverse() : messages).map((m, i) => (

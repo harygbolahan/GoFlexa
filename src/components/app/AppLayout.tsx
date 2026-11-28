@@ -39,11 +39,14 @@ const BOTTOM_NAV = [
   { to: "/account", label: "Account", Active: AccountActive, Inactive: AccountInactive, match: ["/account"] },
 ]
 
+/** A single order's page. */
+const isOrderPage = (pathname: string) => pathname.startsWith("/my-purchase/")
+
 /** Account is active on every account page except the wallet, which has its own tab. */
 const bottomActive = (pathname: string, item: (typeof BOTTOM_NAV)[number]) =>
   item.to === "/account"
     ? (pathname === "/account" || pathname.startsWith("/account/")) && pathname !== "/account/wallet"
-    : item.match.includes(pathname)
+    : item.match.includes(pathname) || (item.to === "/my-purchase" && isOrderPage(pathname))
 
 /**
  * Pages that draw their own title bar with a back button on phones, so the
@@ -52,6 +55,7 @@ const bottomActive = (pathname: string, item: (typeof BOTTOM_NAV)[number]) =>
 const OWN_MOBILE_BAR = [
   "/tutorials",
   "/sms-service",
+  "/rentals",
   "/boost",
   "/sim",
   "/logs",
@@ -175,7 +179,7 @@ export function AppLayout({ variant = "sidebar" }: { variant?: LayoutVariant }) 
     }
   }, [drawerOpen])
 
-  const hideHeaderOnPhones = sidebar && OWN_MOBILE_BAR.includes(pathname)
+  const hideHeaderOnPhones = sidebar && (OWN_MOBILE_BAR.includes(pathname) || isOrderPage(pathname))
 
   const headerEl = (
     <header
@@ -191,16 +195,22 @@ export function AppLayout({ variant = "sidebar" }: { variant?: LayoutVariant }) 
           <HeaderActions onLogout={logout} />
         </div>
         <div className="flex w-full items-center justify-between gap-2 lg:hidden">
-          <button
-            type="button"
-            aria-label="Open menu"
-            aria-haspopup="dialog"
-            aria-expanded={drawerOpen}
-            onClick={() => setDrawerOpen(true)}
-          >
-            <BarsIcon className="svg-inline--fa fa-bars size-[18px] text-foreground" />
-          </button>
-          <div className="flex items-center gap-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <button
+              type="button"
+              aria-label="Open menu"
+              aria-haspopup="dialog"
+              aria-expanded={drawerOpen}
+              onClick={() => setDrawerOpen(true)}
+              className="flex size-8 shrink-0 items-center justify-start"
+            >
+              <BarsIcon className="svg-inline--fa fa-bars size-[18px] text-foreground" />
+            </button>
+            <Link to="/home" className="flex min-w-0 items-center">
+              <BrandLogo className="h-6 max-w-full object-contain object-left" />
+            </Link>
+          </div>
+          <div className="flex shrink-0 items-center gap-4">
             <HeaderActions onLogout={logout} />
           </div>
         </div>

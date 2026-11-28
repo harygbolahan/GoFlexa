@@ -13,6 +13,7 @@ import {
   ProfileIcon,
   ProxyIcon,
   ReferralNavIcon,
+  RentalIcon,
   SettingsNavIcon,
   SimIcon,
   SmsIcon,
@@ -24,6 +25,7 @@ import {
   devApiEnabled,
   logsEnabled,
   referralsEnabled,
+  rentalsEnabled,
   serviceState,
   tutorialsEnabled,
   usePublicConfig,
@@ -37,6 +39,8 @@ export interface NavItem {
   Icon: React.ComponentType<{ className?: string }>
   /** Extra paths that should highlight this item. */
   also?: string[]
+  /** Also highlighted on pages below `to`. */
+  nested?: boolean
   /** Hidden when switched off; a "Soon" badge while coming soon. */
   service?: SoonService
   /** Shown only when this returns true. */
@@ -56,6 +60,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: "/home", label: "Home", Icon: HomeIcon },
       { to: "/logs", label: "Verified Social Media Accounts", Icon: LogsIcon, when: logsEnabled },
       { to: "/sms-service", label: "SMS Service", Icon: SmsIcon },
+      { to: "/rentals", label: "Number Rentals", Icon: RentalIcon, when: rentalsEnabled },
       { to: "/boost", label: "Boost", Icon: BoostIcon },
       { to: "/sim", label: "Data & Airtime", Icon: SimIcon },
       { to: "/esim", label: "eSIM", Icon: EsimIcon, also: ["/esim/compatibility"], service: "esim" },
@@ -67,7 +72,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Money",
     items: [
       { to: "/account/wallet", label: "Wallet", Icon: WalletIcon },
-      { to: "/my-purchase", label: "Orders", Icon: OrdersIcon, also: ["/orders"] },
+      { to: "/my-purchase", label: "Orders", Icon: OrdersIcon, also: ["/orders"], nested: true },
     ],
   },
   {
@@ -84,8 +89,9 @@ export const NAV_GROUPS: NavGroup[] = [
   },
 ]
 
-export const isActive = (pathname: string, item: { to: string; also?: string[] }) =>
-  [item.to, ...(item.also ?? [])].some((p) => pathname === p)
+export const isActive = (pathname: string, item: { to: string; also?: string[]; nested?: boolean }) =>
+  [item.to, ...(item.also ?? [])].some((p) => pathname === p) ||
+  (!!item.nested && pathname.startsWith(`${item.to}/`))
 
 /** The menu, grouped, with switched-off items removed. */
 export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {

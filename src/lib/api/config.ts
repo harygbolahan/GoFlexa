@@ -24,6 +24,8 @@ export interface PublicConfig {
     /** Airtime top-ups, sold under Data. */
     airtime?: boolean
     tutorials?: boolean
+    /** Selling long-term number rentals (needs numbers on too). */
+    rentals?: boolean
     /** On = the service shows a coming-soon page and can't be bought. */
     esim_coming_soon?: boolean
     proxy_coming_soon?: boolean
@@ -107,6 +109,9 @@ export const apiAccessRequestsOpen = (c: PublicConfig | null) => devApiEnabled(c
 export const apiAccessMinBalance = (c: PublicConfig | null) => Number(c?.devapi?.min_balance_usd ?? 20)
 /** Logs & accounts has an on/off switch only (no coming-soon page). */
 export const logsEnabled = (c: PublicConfig | null) => c?.features?.logs !== false
+/** Whether new number rentals are on sale (they are foreign numbers too). */
+export const rentalsEnabled = (c: PublicConfig | null) =>
+  c?.features?.numbers !== false && c?.features?.rentals !== false
 /** Off by default on the backend; hidden until /config says it's on. */
 export const referralsEnabled = (c: PublicConfig | null) => c?.referrals?.enabled === true
 /** The Tutorials page, on unless an admin switched it off. */
