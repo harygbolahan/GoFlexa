@@ -30,7 +30,7 @@ import { BoostOrderDetail, STATUS_CLASS } from "@/pages/app/boost/BoostOrderDeta
 import { AccountOrderDetail } from "@/pages/app/orders/AccountOrderDetail"
 import { EsimOrderDetail } from "@/pages/app/orders/EsimOrderDetail"
 import { DataOrderView } from "@/pages/app/sim/DataOrders"
-import { NumberOrderCard } from "@/pages/app/sms/NumberOrderCard"
+import { NumberOrderCard, statusOf } from "@/pages/app/sms/NumberOrderCard"
 
 const TABS: { id: string; label: string; statuses?: OrderStatus[] }[] = [
   { id: "all", label: "All" },
@@ -348,7 +348,7 @@ export function OrdersPage() {
                   {formatMoney(o.total_price)}
                 </span>
                 <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_CLASS[o.status]}`}>
-                  {ORDER_STATUS_LABEL[o.status]}
+                  {o.vertical === "numbers" ? statusOf(o as NumberOrder).label : ORDER_STATUS_LABEL[o.status]}
                 </span>
                 {o.refunded && <span className="text-[11px] text-info">{formatMoney(o.refunded)} refunded</span>}
               </div>

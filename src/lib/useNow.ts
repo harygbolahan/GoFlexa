@@ -21,3 +21,14 @@ export const formatCountdown = (ms: number) => {
   const s = String(total % 60).padStart(2, "0")
   return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`
 }
+
+/** "12d 4h", "5h 20m" or "18m" from milliseconds (never negative), for rentals. */
+export const formatTimeLeft = (ms: number) => {
+  const minutes = Math.max(0, Math.floor(ms / 60_000))
+  const d = Math.floor(minutes / 1440)
+  const h = Math.floor((minutes % 1440) / 60)
+  const m = minutes % 60
+  if (d) return `${d}d ${h}h`
+  if (h) return `${h}h ${m}m`
+  return `${m}m`
+}

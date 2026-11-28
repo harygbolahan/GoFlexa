@@ -14,6 +14,7 @@ import {
   type NumberOrder,
   type NumberQuote,
   type NumberServer,
+  type NumberType,
 } from "@/lib/api/numbers"
 import { formatMoney, toNumber } from "@/lib/api/wallet"
 import { VERIFY_EMAIL_PATH } from "@/lib/authRedirect"
@@ -33,6 +34,14 @@ const SERVER_COLORS: Record<string, string> = {
   pink: "bg-pink-500",
   red: "bg-red-500",
   slate: "bg-slate-600",
+}
+
+/** "from $2.10" for a rental service: its cheapest length. */
+function rentalHint(i: CatalogItem): string | null {
+  const prices = (i.rentals ?? []).flatMap((r) => (r.price ? [r.price] : []))
+  if (i.type !== "rental" || prices.length === 0) return null
+  const cheapest = prices.reduce((a, b) => (Number(b.amount) < Number(a.amount) ? b : a))
+  return `from ${formatMoney(cheapest)}`
 }
 
 /** The services of the chosen server (and country), fetched a page at a time. */
@@ -111,10 +120,26 @@ function SelectButton({
   )
 }
 
-export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: (order: NumberOrder) => void }) {
+/** The two kinds of number, as the switch at the top shows them. */
+const TYPES: { key: NumberType; label: string; hint: string }[] = [
+  { key: "verification", label: "One-time code", hint: "A number for a few minutes, for one code." },
+  { key: "rental", label: "Long-term rental", hint: "Keep the number for days and receive every SMS sent to it." },
+]
+
+export function BuyNumber({
+  onBack,
+  onBought,
+  initialType = "verification",
+}: {
+  onBack: () => void
+  onBought: (order: NumberOrder) => void
+  initialType?: NumberType
+}) {
   const { user, wallet, refreshWallet } = useApp()
-  const [servers, setServers] = useState<NumberServer[] | null>(null)
+  const [allServers, setServers] = useState<NumberServer[] | null>(null)
   const [loadError, setLoadError] = useState<string>()
+  const [type, setType] = useState<NumberType>(initialType)
+  const [days, setDays] = useState<number | null>(null)
   const [serverId, setServerId] = useState<number | null>(null)
   const [country, setCountry] = useState<string | null>(null)
   const [fetched, setFetched] = useState<ServiceList | null>(null)
@@ -129,6 +154,12 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
   /** One key per choice, so a repeated tap can't buy twice. */
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID())
 
+  /** Rentals are only offered by some servers. */
+  const offersRentals = !!allServers?.some((s) => s.supports.rental)
+  const servers = useMemo(
+    () => allServers?.filter((s) => type !== "rental" || s.supports.rental) ?? null,
+    [allServers, type]
+  )
   const server = servers?.find((s) => s.id === serverId) ?? null
   const needsCountry = !!server && server.countries.length > 0
 
@@ -139,26 +170,27 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
         if (!live) return
         setServers(list)
         // One server: nothing to choose, go straight to the form.
-        if (list.length === 1) setServerId(list[0].id)
+        const usable = list.filter((s) => initialType !== "rental" || s.supports.rental)
+        if (usable.length === 1) setServerId(usable[0].id)
       },
       (err) => live && setLoadError(errorMessage(err))
     )
     return () => {
       live = false
     }
-  }, [])
+  }, [initialType])
 
   // The first page of the chosen server's services (searched on the server, so a
   // big catalogue never has to be downloaded whole).
   const catalogCountry = needsCountry ? country : null
   const canLoadCatalog = serverId !== null && (!needsCountry || country !== null)
-  const listKey = canLoadCatalog ? [serverId, catalogCountry ?? "", serviceQuery.trim(), reloadTick].join("|") : null
+  const listKey = canLoadCatalog ? [type, serverId, catalogCountry ?? "", serviceQuery.trim(), reloadTick].join("|") : null
   useEffect(() => {
     if (!canLoadCatalog || serverId === null || listKey === null) return
     let live = true
     const timer = setTimeout(
       () => {
-        numbersApi.catalog(serverId, catalogCountry, 1, serviceQuery).then(
+        numbersApi.catalog(serverId, catalogCountry, 1, serviceQuery, type).then(
           (page) => {
             if (!live) return
             setFetched({
@@ -183,7 +215,7 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
       live = false
       clearTimeout(timer)
     }
-  }, [serverId, catalogCountry, canLoadCatalog, serviceQuery, listKey])
+  }, [serverId, catalogCountry, canLoadCatalog, serviceQuery, listKey, type])
 
   /** The loaded list, or null while the current choice / search is still being fetched. */
   const services = fetched && fetched.key === listKey ? fetched : null
@@ -194,7 +226,7 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
     const next = services.page + 1
     const key = services.key
     setFetched((f) => (f && f.key === key ? { ...f, loadingMore: true } : f))
-    numbersApi.catalog(serverId, catalogCountry, next, serviceQuery).then(
+    numbersApi.catalog(serverId, catalogCountry, next, serviceQuery, type).then(
       (page) =>
         setFetched((f) =>
           f && f.key === key
@@ -224,16 +256,48 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
       setServiceQuery("")
       setItem(null)
     }
-    if (next.item !== undefined) setItem(next.item)
+    if (next.item !== undefined) {
+      setItem(next.item)
+      // A rental starts on its shortest length that has a price.
+      setDays(next.item?.rentals?.find((r) => r.price)?.days ?? null)
+    }
     setIdempotencyKey(crypto.randomUUID())
   }
 
+  /** One-time code <-> rental: a server without rentals is dropped, and the service is chosen again. */
+  const switchType = (next: NumberType) => {
+    if (next === type) return
+    setType(next)
+    if (next === "rental" && server && !server.supports.rental) {
+      setServerId(null)
+      setCountry(null)
+    }
+    if (next === "rental" && (!server || !server.supports.rental)) {
+      const rentalServers = (allServers ?? []).filter((s) => s.supports.rental)
+      if (rentalServers.length === 1) setServerId(rentalServers[0].id)
+    }
+    setServiceQuery("")
+    setItem(null)
+    setDays(null)
+    setIdempotencyKey(crypto.randomUUID())
+  }
+
+  const rentalOptions = (type === "rental" ? item?.rentals : null)?.filter((r) => r.price) ?? []
+  const rentalOption = rentalOptions.find((r) => r.days === days) ?? null
+
   const choice = useMemo(
     () =>
-      server && item
-        ? { server: server.id, service: item.service, country: item.country, operator: item.operator }
+      server && item && (type !== "rental" || days !== null)
+        ? {
+            server: server.id,
+            service: item.service,
+            country: item.country,
+            operator: item.operator,
+            type,
+            ...(type === "rental" && days !== null ? { rental_days: days } : {}),
+          }
         : null,
-    [server, item]
+    [server, item, type, days]
   )
 
   // A live quote for the chosen service.
@@ -256,7 +320,7 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
   const quote = quoted?.key === choiceKey ? quoted.quote : null
   const quoting = choiceKey !== null && quoted?.key !== choiceKey
 
-  const price = quote?.price ?? item?.price ?? null
+  const price = quote?.price ?? (type === "rental" ? (rentalOption?.price ?? null) : (item?.price ?? null))
   const balance = toNumber(wallet?.balance)
   const short = price !== null && toNumber(price) > balance
 
@@ -266,7 +330,9 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
     try {
       const order = await numbersApi.buy(choice, price?.amount ?? null, idempotencyKey)
       void refreshWallet()
-      toast.success("Number ready. Waiting for the SMS…")
+      toast.success(
+        type === "rental" ? `Number ready for ${days} days. Every SMS will show here.` : "Number ready. Waiting for the SMS…"
+      )
       onBought(order)
     } catch (err) {
       if (err instanceof ApiError && err.code === "PRICE_CHANGED") {
@@ -312,7 +378,7 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
         label: i.operator ? `${i.name} (${i.operator})` : i.name,
         leading: <ServiceLogo name={i.name} />,
         section: i.popular ? "Popular" : "All services",
-        hint: !i.in_stock ? "Out of stock" : i.price ? formatMoney(i.price) : "Price at checkout",
+        hint: !i.in_stock ? "Out of stock" : (rentalHint(i) ?? (i.price ? formatMoney(i.price) : "Price at checkout")),
       })),
     [services]
   )
@@ -344,7 +410,9 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
   } else if (!servers.length) {
     body = (
       <p className="rounded-lg border border-border-light py-10 text-center text-sm text-muted-foreground">
-        Numbers are unavailable right now. Please check back later.
+        {type === "rental"
+          ? "Long-term rentals are unavailable right now. Please check back later."
+          : "Numbers are unavailable right now. Please check back later."}
       </p>
     )
   } else if (!server) {
@@ -383,6 +451,36 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
             disabled={!canLoadCatalog}
             onClick={() => setPicker("service")}
           />
+          {type === "rental" && item && (
+            <div className="flex w-full flex-col gap-1.5">
+              <p className="font-satoshi text-[15px] font-medium text-foreground">Rental length</p>
+              {rentalOptions.length === 0 ? (
+                <p className="text-xs text-muted-foreground">No rental lengths are on offer for this service right now.</p>
+              ) : (
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {rentalOptions.map((r) => (
+                    <button
+                      key={r.days}
+                      type="button"
+                      onClick={() => {
+                        setDays(r.days)
+                        setIdempotencyKey(crypto.randomUUID())
+                      }}
+                      aria-pressed={days === r.days}
+                      className={`flex flex-col items-center gap-0.5 rounded-xl border px-3 py-2.5 transition-colors ${
+                        days === r.days
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border-light text-foreground hover:border-primary"
+                      }`}
+                    >
+                      <span className="font-satoshi text-[15px] font-bold">{r.days} days</span>
+                      <span className="text-xs text-muted-foreground">{r.price ? formatMoney(r.price) : ""}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           <div className="flex w-full flex-col gap-1.5">
             <div className="flex w-full items-center justify-between font-satoshi text-[15px] font-medium text-foreground">
               <span>Cost</span>
@@ -410,7 +508,13 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
           onClick={() => void buy()}
           className="flex h-[50px] w-full items-center justify-center rounded-full bg-primary px-6 py-3 font-satoshi text-sm text-white disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {buying ? <Spinner /> : price ? `Buy for ${formatMoney(price)}` : "Proceed"}
+          {buying ? (
+            <Spinner />
+          ) : price ? (
+            type === "rental" ? `Rent for ${formatMoney(price)}` : `Buy for ${formatMoney(price)}`
+          ) : (
+            "Proceed"
+          )}
         </button>
       </>
     )
@@ -440,6 +544,27 @@ export function BuyNumber({ onBack, onBought }: { onBack: () => void; onBought: 
           <span className="flex-1 text-xs font-medium text-foreground">Watch tutorial on how to get SMS orders</span>
           <I_f219f2d className="size-5 shrink-0 text-primary" />
         </a>
+        {offersRentals && (
+          <div className="flex w-full flex-col gap-1.5">
+            <div role="tablist" aria-label="Kind of number" className="flex w-full gap-1 rounded-full bg-gray20 p-1">
+              {TYPES.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={type === t.key}
+                  onClick={() => switchType(t.key)}
+                  className={`flex-1 rounded-full py-2 text-center text-sm font-medium transition-colors ${
+                    type === t.key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <p className="px-1 text-xs text-muted-foreground">{TYPES.find((t) => t.key === type)?.hint}</p>
+          </div>
+        )}
         {body}
       </div>
 

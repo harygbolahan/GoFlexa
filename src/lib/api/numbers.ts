@@ -16,11 +16,14 @@ export interface NumberServer {
   countries: { code: string; name: string; iso: string | null; popular: boolean }[]
 }
 
+/** One-time code (a few minutes) or a long-term rental (days). */
+export type NumberType = "verification" | "rental"
+
 /** GET /numbers/catalog — one service, with the signed-in buyer's price. */
 export interface CatalogItem {
   service: string
   name: string
-  type: "verification" | "rental"
+  type: NumberType
   country: string | null
   country_name: string | null
   /** Two-letter ISO code for the flag. */
@@ -28,8 +31,9 @@ export interface CatalogItem {
   /** The admin put this service first. */
   popular: boolean
   operator: string | null
-  /** null when the supplier only prices at purchase: ask /numbers/price. */
+  /** null when the supplier only prices at purchase: ask /numbers/price. Always null for rentals. */
   price: ApiMoney | null
+  /** Rentals only: each length on offer, with its price for the whole period. */
   rentals: { days: number; price: ApiMoney | null }[] | null
   in_stock: boolean
 }
@@ -39,6 +43,10 @@ export interface NumberChoice {
   service: string
   country?: string | null
   operator?: string | null
+  /** Defaults to a one-time code. */
+  type?: NumberType
+  /** Rentals only. */
+  rental_days?: number
 }
 
 /** GET /numbers/price */
@@ -56,17 +64,34 @@ export interface NumberMessage {
   received_at: string
 }
 
+/** The newest paid renewal of a rental. */
+export interface RentalRenewal {
+  uuid: string
+  /** active = paid, waiting for the current term to end; completed = renewed; refunded = not renewed. */
+  status: Order["status"]
+  total: ApiMoney
+}
+
 /** A numbers order. `details` only on the single-order view. */
 export interface NumberOrder extends Order {
   details?: {
-    type: "verification" | "rental"
+    type: NumberType
     service: string | null
     country: string | null
     operator: string | null
     phone_number: string | null
+    rental_days?: number | null
     messages: NumberMessage[]
-    /** Before this, a cancel is refused (TOO_EARLY). */
+    /** Before this, a cancel is refused (TOO_EARLY). Verification only. */
     cancellable_from: string | null
+    /** This order renews that rental (it has no messages of its own). */
+    renewal_of?: string
+    /** Rentals: the newest renewal, if any. */
+    renewal?: RentalRenewal | null
+    /** Rentals: whether "Renew" can be offered now. */
+    renewable?: boolean
+    /** Rentals: what one more term costs this user now. */
+    renewal_price?: ApiMoney | null
   }
 }
 
@@ -77,13 +102,13 @@ export const numbersApi = {
   servers: () => api<NumberServer[]>("/numbers/servers"),
 
   /** One page of a server's services; `q` searches by name on the server. */
-  catalog: (server: number, country: string | null, page = 1, q = "") =>
+  catalog: (server: number, country: string | null, page = 1, q = "", type: NumberType = "verification") =>
     apiPage<CatalogItem>("/numbers/catalog", {
-      query: { server, country: country ?? undefined, q: q.trim() || undefined, type: "verification", page, per_page: CATALOG_PAGE_SIZE },
+      query: { server, country: country ?? undefined, q: q.trim() || undefined, type, page, per_page: CATALOG_PAGE_SIZE },
     }),
 
   price: (choice: NumberChoice) =>
-    api<NumberQuote>("/numbers/price", { query: { ...choice, type: "verification" } }),
+    api<NumberQuote>("/numbers/price", { query: { ...choice, type: choice.type ?? "verification" } }),
 
   /**
    * Takes the money and returns the number. `maxPrice` stops a purchase whose
@@ -93,7 +118,19 @@ export const numbersApi = {
   buy: (choice: NumberChoice, maxPrice: string | null, idempotencyKey: string) =>
     api<NumberOrder>("/numbers/orders", {
       method: "POST",
-      body: { ...choice, type: "verification", ...(maxPrice ? { max_price: maxPrice } : {}) },
+      body: { ...choice, type: choice.type ?? "verification", ...(maxPrice ? { max_price: maxPrice } : {}) },
+      headers: { "Idempotency-Key": idempotencyKey },
+    }),
+
+  /**
+   * Pays now for one more term of an active rental; returns the renewal
+   * order. The supplier extends the number when the current term ends, or
+   * the renewal is refunded.
+   */
+  renew: (uuid: string, maxPrice: string | null, idempotencyKey: string) =>
+    api<NumberOrder>(`/numbers/orders/${uuid}/renew`, {
+      method: "POST",
+      body: maxPrice ? { max_price: maxPrice } : {},
       headers: { "Idempotency-Key": idempotencyKey },
     }),
 

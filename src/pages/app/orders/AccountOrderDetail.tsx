@@ -54,32 +54,13 @@ interface Props {
   onChange: (order: AccountOrder) => void
 }
 
-/** What the supplier says these accounts are and how their data is laid out; long text starts folded. */
-function OrderDescription({ text }: { text: string }) {
-  const [expanded, setExpanded] = useState(false)
-  const long = text.length > 200 || text.split("\n").length > 4
-
+/** The supplier's text in full: what these accounts are, how their data is laid out and how to log in. */
+function ProductDetails({ text }: { text: string }) {
   return (
-    <div className="rounded-lg bg-gray20 px-4 py-3">
-      <p className="text-xs font-semibold text-foreground">About these accounts</p>
-      <p
-        className={`mt-1 text-xs leading-relaxed break-words whitespace-pre-line text-muted-foreground ${
-          expanded ? "" : "line-clamp-4"
-        }`}
-      >
-        {text}
-      </p>
-      {long && (
-        <button
-          type="button"
-          aria-expanded={expanded}
-          onClick={() => setExpanded((e) => !e)}
-          className="mt-1 text-xs font-medium text-primary hover:underline"
-        >
-          {expanded ? "Show less" : "Show more"}
-        </button>
-      )}
-    </div>
+    <section className="rounded-xl border border-border-light p-3">
+      <h4 className="text-sm font-semibold text-foreground">Product details</h4>
+      <p className="mt-2 text-[13px] leading-relaxed break-words whitespace-pre-line text-muted-foreground">{text}</p>
+    </section>
   )
 }
 
@@ -131,8 +112,6 @@ export function AccountOrderDetail({ order, onChange }: Props) {
           {ORDER_STATUS_LABEL[order.status]}
         </span>
       </div>
-
-      {d?.description && <OrderDescription text={d.description} />}
 
       {d?.warranty_until && (
         <p className={`rounded-lg px-4 py-3 text-xs ${d.under_warranty ? "bg-success-surface text-success" : "bg-gray20 text-muted-foreground"}`}>
@@ -225,6 +204,8 @@ export function AccountOrderDetail({ order, onChange }: Props) {
           })}
         </div>
       )}
+
+      {d?.description && <ProductDetails text={d.description} />}
     </div>
   )
 }

@@ -12,12 +12,14 @@ import { usePagedList } from "@/lib/usePagedList"
 import { useUserState } from "@/lib/useUserState"
 import { shortDate } from "@/mock/helpers"
 import { BuyNumber } from "@/pages/app/sms/BuyNumber"
-import { isOpenOrder, NumberOrderCard, STATUS_STYLE } from "@/pages/app/sms/NumberOrderCard"
+import { isOpenOrder, kindOf, NumberOrderCard, statusOf } from "@/pages/app/sms/NumberOrderCard"
 
 /** A completed order stays on "Active" this long (or until "Done"), so its code is easy to find. */
 const RECENT_MS = 30 * 60 * 1000
 /** Matches the backend's numbers.poll_seconds default; it re-checks the supplier at most that often. */
 const POLL_MS = 10_000
+/** Rentals run for days: checking them every half minute is plenty. */
+const RENTAL_POLL_MS = 30_000
 
 type Tab = "active" | "history"
 
@@ -42,9 +44,12 @@ export function SmsServicePage() {
     const wanted = data.filter(
       (o) =>
         !dismissed.includes(o.uuid) &&
+        // A renewal shows inside its rental's card.
+        kindOf(o) !== "renewal" &&
         (isOpenOrder(o) || (o.status === "completed" && new Date(o.created_at).getTime() > since))
     )
-    return Promise.all(wanted.map((o) => numbersApi.order(o.uuid)))
+    const orders = await Promise.all(wanted.map((o) => numbersApi.order(o.uuid)))
+    return orders.filter((o) => !o.details?.renewal_of)
   })
 
   useEffect(() => {
@@ -67,10 +72,18 @@ export function SmsServicePage() {
     const before = fromPoll ? active?.find((o) => o.uuid === fresh.uuid) : undefined
     setActive((list) => list?.map((o) => (o.uuid === fresh.uuid ? fresh : o)) ?? list)
     setDetail((d) => (d?.uuid === fresh.uuid ? fresh : d))
+    const isRental = kindOf(fresh) === "rental"
+    const name = fresh.details?.service ?? "your number"
+    if (before && isRental && (fresh.details?.messages.length ?? 0) > (before.details?.messages.length ?? 0)) {
+      toast.success(`New SMS for ${name}`)
+    }
     if (before && before.status !== fresh.status) {
-      if (fresh.status === "completed") toast.success(`Code received for ${fresh.details?.service ?? "your number"}`)
+      if (fresh.status === "completed") {
+        if (isRental) toast.info(`Your ${name} rental has ended.`)
+        else toast.success(`Code received for ${name}`)
+      }
       if (fresh.status === "refunded" || fresh.status === "cancelled") {
-        toast.info("No code arrived, so the number was refunded.")
+        toast.info(isRental ? "The rental was ended by the supplier, so it was refunded." : "No code arrived, so the number was refunded.")
       }
       void refreshWallet()
       history.setItems((list) => list?.map((o) => (o.uuid === fresh.uuid ? fresh : o)) ?? list)
@@ -78,8 +91,10 @@ export function SmsServicePage() {
   }
   const onPolled = useEffectEvent((fresh: NumberOrder) => applyUpdate(fresh, true))
 
-  // Poll open orders while they wait for their SMS.
-  const openKey = (active ?? []).filter(isOpenOrder).map((o) => o.uuid).join(",")
+  // Poll open orders while they wait for their SMS (rentals less often).
+  const openOrders = (active ?? []).filter(isOpenOrder)
+  const openKey = openOrders.filter((o) => kindOf(o) !== "rental").map((o) => o.uuid).join(",")
+  const rentalKey = openOrders.filter((o) => kindOf(o) === "rental").map((o) => o.uuid).join(",")
   useEffect(() => {
     if (!openKey) return
     const timer = setInterval(() => {
@@ -89,6 +104,15 @@ export function SmsServicePage() {
     }, POLL_MS)
     return () => clearInterval(timer)
   }, [openKey])
+  useEffect(() => {
+    if (!rentalKey) return
+    const timer = setInterval(() => {
+      for (const uuid of rentalKey.split(",")) {
+        numbersApi.order(uuid).then(onPolled, () => {})
+      }
+    }, RENTAL_POLL_MS)
+    return () => clearInterval(timer)
+  }, [rentalKey])
 
   const changed = (fresh: NumberOrder) => {
     applyUpdate(fresh)
@@ -185,8 +209,8 @@ export function SmsServicePage() {
           >
             <div className="flex w-full items-center justify-between gap-2">
               <h3 className="truncate text-base font-medium text-foreground">{o.description ?? "Number"}</h3>
-              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_STYLE[o.status].className}`}>
-                {STATUS_STYLE[o.status].label}
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${statusOf(o).className}`}>
+                {statusOf(o).label}
               </span>
             </div>
             <div className="flex w-full flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
