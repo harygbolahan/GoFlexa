@@ -64,7 +64,6 @@ const OWN_MOBILE_BAR = [
   "/giftcards",
   "/account/wallet",
   "/my-purchase",
-  "/marketplace",
   "/virtual-card",
   "/verification",
 ]

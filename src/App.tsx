@@ -36,7 +36,6 @@ import { SuccessPage } from "@/pages/auth/SuccessPage"
 import { AppLayout } from "@/components/app/AppLayout"
 import { HomePage as InternalHomePage } from "@/pages/app/HomePage"
 import { ProductModalProvider } from "@/components/app/ProductModal"
-import { MarketplacePage } from "@/pages/app/MarketplacePage"
 import { SmsServicePage } from "@/pages/app/SmsServicePage"
 import { BoostPage } from "@/pages/app/BoostPage"
 import { VirtualCardPage } from "@/pages/app/VirtualCardPage"
@@ -185,7 +184,7 @@ export function App() {
                   }
                 >
                   <Route path="/home" element={<InternalHomePage />} />
-                  <Route path="/marketplace" element={<MarketplacePage />} />
+                  <Route path="/marketplace" element={<Navigate to="/home" replace />} />
                   <Route path="/sms-service" element={<SmsServicePage />} />
                   <Route path="/rentals" element={<Navigate to="/sms-service" replace />} />
                   <Route path="/boost" element={<BoostPage />} />

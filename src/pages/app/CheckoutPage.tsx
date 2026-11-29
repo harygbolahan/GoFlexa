@@ -117,7 +117,7 @@ export function CheckoutPage() {
             </p>
           )}
           <div className="flex justify-end gap-3">
-            <Link to="/marketplace" className="appOutlineBtn">
+            <Link to="/home" className="appOutlineBtn">
               Continue shopping
             </Link>
             <button type="button" className="appBtn disabled:opacity-60" disabled={busy} onClick={pay}>

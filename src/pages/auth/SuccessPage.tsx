@@ -9,8 +9,8 @@ const VARIANTS = {
   },
   "/auth/sign-up-success": {
     text: "You have successfully created an account",
-    cta: "Open Marketplace",
-    to: "/marketplace",
+    cta: "Go to Home",
+    to: "/home",
   },
   "/auth/success": {
     text: "Your email address is verified",
