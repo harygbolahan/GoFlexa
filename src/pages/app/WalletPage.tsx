@@ -12,6 +12,7 @@ import {
 } from "@/components/icons/gen"
 import { Spinner } from "@/components/auth/Spinner"
 import { AddFundsModal } from "@/components/app/wallet/AddFundsModal"
+import { EarlierHistoryList, useEarlierSummary } from "@/components/app/EarlierHistory"
 import { ReceiptModal, type Receipt } from "@/components/app/wallet/ReceiptModal"
 import { useApp } from "@/context/AppContext"
 import { usePagedList } from "@/lib/usePagedList"
@@ -28,7 +29,8 @@ import type { SupportIntent } from "@/lib/api/support"
 import { longDate, shortDate } from "@/mock/helpers"
 
 const TABS = ["Deposits", "Transactions"] as const
-type Tab = (typeof TABS)[number]
+/** "Earlier" (funding from before the account moved here) only shows for customers who have some. */
+type Tab = (typeof TABS)[number] | "Earlier"
 
 const PER_PAGE = 10
 /** How often pending deposits are re-checked (the backend asks the provider at most once a minute). */
@@ -43,7 +45,12 @@ const DEPOSIT_STATUS: Record<DepositStatus, { label: string; color: string }> = 
   needs_review: { label: "Under review", color: "rgb(247, 144, 9)" },
 }
 
-const GATEWAY_LABEL: Record<string, string> = { cryptomus: "Crypto", bachs: "Local payment" }
+const GATEWAY_LABEL: Record<string, string> = {
+  cryptomus: "Crypto",
+  bachs: "Local payment",
+  pocketfi: "Bank transfer",
+  paymentpoint: "Bank transfer",
+}
 
 const ENTRY_LABEL: Record<LedgerEntryType, string> = {
   deposit: "Deposit",
@@ -278,6 +285,8 @@ export function WalletPage() {
 
   const list = tab === "Deposits" ? deposits : entries
   const remaining = wallet?.remaining_today
+  const earlier = useEarlierSummary()
+  const tabs: Tab[] = earlier && earlier.funding > 0 ? [...TABS, "Earlier"] : [...TABS]
 
   return (
     <div>
@@ -364,7 +373,7 @@ export function WalletPage() {
           <div className="flex w-full flex-col items-center justify-center gap-[16px]">
             <div className="flex w-full items-center justify-between">
               <div className="no-scrollbar flex w-full items-center overflow-x-auto">
-                {TABS.map((t) => (
+                {tabs.map((t) => (
                   <button
                     key={t}
                     type="button"
@@ -396,6 +405,10 @@ export function WalletPage() {
               </button>
             </div>
 
+            {tab === "Earlier" ? (
+              <EarlierHistoryList kinds={["funding"]} summary={earlier} />
+            ) : (
+              <>
             <div className="flex w-full flex-col items-start gap-[8px]">
               {list.error ? (
                 <div className="flex w-full flex-col items-center gap-3 py-8 text-center font-satoshi text-sm text-muted-foreground">
@@ -464,6 +477,8 @@ export function WalletPage() {
                 </span>
                 <I_dbd8e5e className="size-[16px]" />
               </button>
+            )}
+              </>
             )}
           </div>
         </div>

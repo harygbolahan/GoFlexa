@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom"
 import { I_506a6de, I_62b828b, I_dbd8e5e } from "@/components/icons/gen"
 import { BoostIcon, EsimIcon, MarketplaceIcon, SimIcon, SmsIcon } from "@/components/app/navIcons"
 import { Spinner } from "@/components/auth/Spinner"
+import { EarlierHistoryList, useEarlierSummary } from "@/components/app/EarlierHistory"
 import { useApp } from "@/context/AppContext"
 import { usePublicConfig } from "@/lib/api/config"
 import type { NumberOrder } from "@/lib/api/numbers"
@@ -28,6 +29,8 @@ const TABS: { id: string; label: string; statuses?: OrderStatus[] }[] = [
   { id: "closed", label: "Failed & refunded", statuses: ["failed", "refunded", "cancelled"] },
 ]
 
+const EARLIER_TAB = "earlier"
+
 const VERTICALS: { id: Vertical; Icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "logs", Icon: MarketplaceIcon },
   { id: "numbers", Icon: SmsIcon },
@@ -49,7 +52,10 @@ export function OrdersPage() {
   const config = usePublicConfig()
   // The filters live in the address, so they're still there on the way back from an order.
   const [params, setParams] = useSearchParams()
-  const tab = TABS.find((t) => t.id === params.get("tab"))?.id ?? TABS[0].id
+  // "earlier": number and boosting orders from before the account moved here (shown only to customers who have some).
+  const tab = params.get("tab") === EARLIER_TAB ? EARLIER_TAB : (TABS.find((t) => t.id === params.get("tab"))?.id ?? TABS[0].id)
+  const earlier = useEarlierSummary()
+  const tabs = earlier && earlier.number + earlier.boosting > 0 ? [...TABS, { id: EARLIER_TAB, label: "Earlier" }] : TABS
   const vertical = VERTICALS.find((v) => v.id === params.get("service"))?.id ?? null
   const search = params.get("q") ?? ""
   const [query, setQuery] = useState(search)
@@ -118,7 +124,9 @@ export function OrdersPage() {
   const filtered = tab !== "all" || vertical !== null || search !== ""
 
   let content: React.ReactNode
-  if (list.error) {
+  if (tab === EARLIER_TAB) {
+    content = <EarlierHistoryList kinds={["number", "boosting"]} summary={earlier} />
+  } else if (list.error) {
     content = (
       <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-center text-sm text-muted-foreground">
         <p>{list.error}</p>
@@ -241,7 +249,7 @@ export function OrdersPage() {
           </div>
         </div>
         <div className="mt-2 w-full rounded-2xl bg-background py-2 md:mt-4 md:p-6">
-          {enabled.length > 1 && (
+          {enabled.length > 1 && tab !== EARLIER_TAB && (
             <div className="no-scrollbar mb-3 flex gap-2 overflow-x-auto md:px-6">
               {[null, ...enabled.map((v) => v.id)].map((v) => (
                 <button
@@ -261,7 +269,7 @@ export function OrdersPage() {
           )}
           {/* Inset shadow = a full-width baseline the active tab's underline sits on (a border would be clipped by the scroll box). */}
           <div className="no-scrollbar flex justify-stretch gap-1 overflow-x-auto shadow-[inset_0_-1px_0_0_var(--color-border)] sm:gap-2 md:gap-8">
-            {TABS.map((t) => (
+            {tabs.map((t) => (
               <button
                 key={t.id}
                 onClick={() => setFilter("tab", t.id === TABS[0].id ? null : t.id)}

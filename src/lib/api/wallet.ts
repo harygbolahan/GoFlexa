@@ -46,7 +46,7 @@ export interface LedgerEntry {
 }
 
 export type DepositStatus = "pending" | "paid" | "underpaid" | "failed" | "expired" | "needs_review"
-export type Gateway = "cryptomus" | "bachs"
+export type Gateway = "cryptomus" | "bachs" | "pocketfi" | "paymentpoint"
 
 /** GET /funding/deposits */
 export interface Deposit {
