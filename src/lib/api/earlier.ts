@@ -1,10 +1,11 @@
 import { api, apiPage } from "@/lib/api/client"
 
 /**
- * Earlier history: funding, number and boosting records brought over with the
- * customer's account from before. Read-only, amounts in naira.
+ * Earlier history: funding, number, boosting and data (and airtime) records
+ * brought over with the customer's account from before. Read-only, amounts in
+ * naira.
  */
-export type EarlierKind = "funding" | "number" | "boosting"
+export type EarlierKind = "funding" | "number" | "boosting" | "data"
 
 export interface EarlierRecord {
   id: number
@@ -19,6 +20,7 @@ export interface EarlierRecord {
     | "partial"
     | "processing"
     | "pending"
+    | "failed"
     | string
   details: {
     from?: string
@@ -32,6 +34,8 @@ export interface EarlierRecord {
     quantity?: number
     start_count?: number
     remains?: number
+    network?: string
+    plan?: string
   }
   occurred_at: string | null
 }

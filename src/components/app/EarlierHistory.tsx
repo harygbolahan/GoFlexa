@@ -16,7 +16,7 @@ import { longDate, shortDate } from "@/mock/helpers"
 
 /*
  * "Earlier" tabs on the Wallet and Orders pages: the customer's funding,
- * number and boosting records from before their account moved here.
+ * number, boosting and data records from before their account moved here.
  * Read-only, in naira, never part of the wallet balance.
  */
 
@@ -28,12 +28,21 @@ const STATUS: Record<string, { label: string; color: string }> = {
   partial: { label: "Partial", color: "rgb(247, 144, 9)" },
   processing: { label: "Processing", color: "rgb(247, 144, 9)" },
   pending: { label: "Pending", color: "rgb(247, 144, 9)" },
+  failed: { label: "Failed", color: "rgb(240, 68, 56)" },
 }
 
 const KIND_LABEL: Record<EarlierKind, string> = {
   funding: "Funding",
   number: "Numbers",
   boosting: "Boosting",
+  data: "Data & airtime",
+}
+
+const TYPE_LABEL: Record<string, string> = {
+  verification: "Verification",
+  rental: "Rental",
+  data: "Data",
+  airtime: "Airtime",
 }
 
 const PER_PAGE = 10
@@ -50,7 +59,7 @@ export function useEarlierSummary() {
     let live = true
     earlierApi.summary().then(
       (s) => live && setSummary(s),
-      () => live && setSummary({ funding: 0, number: 0, boosting: 0 })
+      () => live && setSummary({ funding: 0, number: 0, boosting: 0, data: 0 })
     )
     return () => {
       live = false
@@ -62,6 +71,8 @@ export function useEarlierSummary() {
 function subtitle(r: EarlierRecord): string {
   const d = r.details
   if (r.kind === "funding") return d.from ? `From ${d.from}` : "Wallet funding"
+  if (r.kind === "data")
+    return d.phone_number ?? (d.type === "airtime" ? "Airtime" : "Data")
   if (r.kind === "number")
     return (
       [
@@ -84,10 +95,16 @@ function receipt(r: EarlierRecord): Receipt {
   const rows: [string, string][] = [["What", r.title]]
   if (d.from) rows.push(["From", d.from])
   if (d.phone_number)
-    rows.push(["Number", `+${d.phone_number.replace(/^\+/, "")}`])
+    // Data and airtime go to local numbers, shown as typed.
+    rows.push([
+      "Number",
+      r.kind === "data"
+        ? d.phone_number
+        : `+${d.phone_number.replace(/^\+/, "")}`,
+    ])
+  if (d.network) rows.push(["Network", d.network])
   if (d.sms_code) rows.push(["SMS code", d.sms_code])
-  if (d.type)
-    rows.push(["Type", d.type === "verification" ? "Verification" : "Rental"])
+  if (d.type) rows.push(["Type", TYPE_LABEL[d.type] ?? d.type])
   if (d.category) rows.push(["Category", d.category])
   if (d.link) rows.push(["Link", d.link])
   if (d.quantity !== undefined)
@@ -118,7 +135,7 @@ export function EarlierHistoryList({
   kinds: EarlierKind[]
   summary: Record<EarlierKind, number> | null
 }) {
-  const available = kinds.filter((k) => !summary || summary[k] > 0)
+  const available = kinds.filter((k) => !summary || (summary[k] ?? 0) > 0)
   const [picked, setPicked] = useState<EarlierKind | null>(null)
   const kind =
     picked && available.includes(picked) ? picked : (available[0] ?? kinds[0])
@@ -130,7 +147,7 @@ export function EarlierHistoryList({
         as you paid them then.
       </p>
       {available.length > 1 && (
-        <div className="flex w-full gap-2">
+        <div className="no-scrollbar flex w-full gap-2 overflow-x-auto">
           {available.map((k) => (
             <button
               key={k}
@@ -145,7 +162,7 @@ export function EarlierHistoryList({
               {KIND_LABEL[k]}
               {summary && (
                 <span className="ml-1 text-muted-foreground">
-                  {summary[k].toLocaleString()}
+                  {(summary[k] ?? 0).toLocaleString()}
                 </span>
               )}
             </button>

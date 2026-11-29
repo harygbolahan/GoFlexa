@@ -52,10 +52,10 @@ export function OrdersPage() {
   const config = usePublicConfig()
   // The filters live in the address, so they're still there on the way back from an order.
   const [params, setParams] = useSearchParams()
-  // "earlier": number and boosting orders from before the account moved here (shown only to customers who have some).
+  // "earlier": number, boosting and data orders from before the account moved here (shown only to customers who have some).
   const tab = params.get("tab") === EARLIER_TAB ? EARLIER_TAB : (TABS.find((t) => t.id === params.get("tab"))?.id ?? TABS[0].id)
   const earlier = useEarlierSummary()
-  const tabs = earlier && earlier.number + earlier.boosting > 0 ? [...TABS, { id: EARLIER_TAB, label: "Earlier" }] : TABS
+  const tabs = earlier && earlier.number + earlier.boosting + (earlier.data ?? 0) > 0 ? [...TABS, { id: EARLIER_TAB, label: "Earlier" }] : TABS
   const vertical = VERTICALS.find((v) => v.id === params.get("service"))?.id ?? null
   const search = params.get("q") ?? ""
   const [query, setQuery] = useState(search)
@@ -125,7 +125,7 @@ export function OrdersPage() {
 
   let content: React.ReactNode
   if (tab === EARLIER_TAB) {
-    content = <EarlierHistoryList kinds={["number", "boosting"]} summary={earlier} />
+    content = <EarlierHistoryList kinds={["number", "boosting", "data"]} summary={earlier} />
   } else if (list.error) {
     content = (
       <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-center text-sm text-muted-foreground">
