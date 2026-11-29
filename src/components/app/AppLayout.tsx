@@ -21,20 +21,20 @@ import {
   Nav0Inactive,
   Nav2Active,
   Nav2Inactive,
-  Nav3Active,
-  Nav3Inactive,
   ReferralActive,
   ReferralInactive,
+  TutorialsActive,
+  TutorialsInactive,
 } from "@/components/app/bottomNavIcons"
 import { BarsIcon, ChevronIcon, FabIcon, SupportIcon } from "@/components/app/shellIcons"
-import { referralsEnabled, usePublicConfig } from "@/lib/api/config"
+import { referralsEnabled, tutorialsEnabled, usePublicConfig } from "@/lib/api/config"
 
 const SUPPORT_PATH = "/account/support"
 
 const BOTTOM_NAV = [
   { to: "/home", label: "Home", Active: Nav0Active, Inactive: Nav0Inactive, match: ["/home"] },
   { to: "/my-purchase", label: "Orders", Active: Nav2Active, Inactive: Nav2Inactive, match: ["/my-purchase", "/orders"] },
-  { to: "/account/wallet", label: "Wallet", Active: Nav3Active, Inactive: Nav3Inactive, match: ["/account/wallet"] },
+  { to: "/tutorials", label: "Tutorials", Active: TutorialsActive, Inactive: TutorialsInactive, match: ["/tutorials"] },
   { to: "/referral", label: "Referral", Active: ReferralActive, Inactive: ReferralInactive, match: ["/referral"] },
   { to: "/account", label: "Account", Active: AccountActive, Inactive: AccountInactive, match: ["/account"] },
 ]
@@ -42,10 +42,10 @@ const BOTTOM_NAV = [
 /** A single order's page. */
 const isOrderPage = (pathname: string) => pathname.startsWith("/my-purchase/")
 
-/** Account is active on every account page except the wallet, which has its own tab. */
+/** Account is active on every account page, the wallet included. */
 const bottomActive = (pathname: string, item: (typeof BOTTOM_NAV)[number]) =>
   item.to === "/account"
-    ? (pathname === "/account" || pathname.startsWith("/account/")) && pathname !== "/account/wallet"
+    ? pathname === "/account" || pathname.startsWith("/account/")
     : item.match.includes(pathname) || (item.to === "/my-purchase" && isOrderPage(pathname))
 
 /**
@@ -125,8 +125,11 @@ export function AppLayout({ variant = "sidebar" }: { variant?: LayoutVariant }) 
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const config = usePublicConfig()
-  /** The Referral tab shows only while an admin has referrals switched on. */
-  const bottomItems = BOTTOM_NAV.filter((item) => item.to !== "/referral" || referralsEnabled(config))
+  /** The Referral and Tutorials tabs show only while an admin has them switched on. */
+  const bottomItems = BOTTOM_NAV.filter(
+    (item) =>
+      (item.to !== "/referral" || referralsEnabled(config)) && (item.to !== "/tutorials" || tutorialsEnabled(config))
+  )
   const { signOut } = useAuth()
   const { user } = useApp()
   const [drawerOpen, setDrawerOpen] = useState(false)
