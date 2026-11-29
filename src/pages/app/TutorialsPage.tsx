@@ -8,8 +8,7 @@ import { tutorialsApi, type Tutorial } from "@/lib/api/tutorials"
 
 /**
  * How-to videos, managed by admins. YouTube and Vimeo play here; other
- * links open in a new tab. `?category=` preselects a category (pages link
- * here with theirs, e.g. the data page with "Data").
+ * links open in a new tab. `?category=` preselects a category.
  */
 export function TutorialsPage() {
   const navigate = useNavigate()

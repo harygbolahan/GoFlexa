@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useEffectEvent, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { toast } from "react-toastify"
-import { I_39bf426, I_4235ee4, I_7926f34, I_dbd8e5e, I_f219f2d } from "@/components/icons/gen"
+import { I_39bf426, I_7926f34, I_dbd8e5e } from "@/components/icons/gen"
 import { Modal } from "@/components/app/Modal"
+import { TutorialLink } from "@/components/app/TutorialLink"
 import { Spinner } from "@/components/auth/Spinner"
 import { useApp } from "@/context/AppContext"
 import { boostingApi, type BoostOrder } from "@/lib/api/boosting"
@@ -189,16 +190,7 @@ export function BoostPage() {
         </button>
       </div>
       <div className="flex w-full flex-col gap-5">
-        <a
-          href="https://youtu.be/gRisMI-7V_E?si=dBe0KeBAJweHsGep"
-          target="_blank"
-          rel="noreferrer"
-          className="flex w-full items-start gap-2 rounded-lg bg-destructive-surface px-4 py-3.5"
-        >
-          <I_4235ee4 className="size-4 shrink-0 text-[#FF0000]" />
-          <span className="flex-1 text-xs font-medium text-foreground">Watch how to boost your social media services</span>
-          <I_f219f2d className="size-5 shrink-0 text-primary" />
-        </a>
+        <TutorialLink>Watch how to boost your social media services</TutorialLink>
         <div className="flex w-full flex-col items-center rounded-[32px] py-6 md:bg-background md:px-4">{content}</div>
       </div>
 

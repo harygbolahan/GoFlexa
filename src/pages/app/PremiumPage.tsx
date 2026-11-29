@@ -3,13 +3,12 @@ import { useNavigate } from "react-router-dom"
 import { toast } from "react-toastify"
 import {
   I_34f1f0c,
-  I_4235ee4,
   I_7926f34,
   I_976044a,
   I_a3a0a03,
-  I_f219f2d,
 } from "@/components/icons/gen"
 import { Modal } from "@/components/app/Modal"
+import { TutorialLink } from "@/components/app/TutorialLink"
 import { useApp } from "@/context/AppContext"
 import { useUserState } from "@/lib/useUserState"
 import { money, shortDate } from "@/mock/helpers"
@@ -118,18 +117,7 @@ export function PremiumPage() {
           </button>
         </div>
         <div className="flex w-full flex-col gap-5">
-          <a
-            href="https://youtu.be/8DiMi-s4kS0?si=Ye95YwTpBbg1wiGT"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex w-full items-start gap-2 rounded-lg bg-destructive-surface px-4 py-3.5"
-          >
-            <I_4235ee4 className="size-4 shrink-0 text-destructive" />
-            <p className="flex-1 text-xs font-medium text-foreground">
-              Watch tutorial on how to use Premium Subscription
-            </p>
-            <I_f219f2d className="size-5 shrink-0 text-primary" />
-          </a>
+          <TutorialLink>Watch tutorial on how to use Premium Subscription</TutorialLink>
           <div className="flex w-full flex-col gap-4">
             <button
               type="button"

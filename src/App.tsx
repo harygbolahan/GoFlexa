@@ -13,6 +13,7 @@ import { AppProvider } from "@/context/AppContext"
 import { AuthProvider } from "@/context/AuthContext"
 import { Protected, PublicOnly } from "@/components/auth/SessionGate"
 import { MobileAppModal } from "@/components/MobileAppModal"
+import { BitraHqNotice } from "@/components/BitraHqNotice"
 import { LandingHeader } from "@/pages/landing/LandingHeader"
 import { Hero } from "@/pages/landing/Hero"
 import { Features } from "@/pages/landing/Features"
@@ -106,6 +107,7 @@ function LandingPage() {
           <WhyUs />
           <DeveloperBand />
           <ExploreBanner />
+          <BitraHqNotice />
         </main>
       )}
     </SiteShell>

@@ -2,17 +2,16 @@ import { useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { toast } from "react-toastify"
 import {
-  I_00f32b3,
   I_06cfdc1,
   I_18a6e45,
   I_21fa58d,
-  I_4235ee4,
   I_7926f34,
   I_d4d4075,
   I_f7f7bc5,
 } from "@/components/icons/gen"
 import { Modal } from "@/components/app/Modal"
 import { PickerModal } from "@/components/app/PickerModal"
+import { TutorialLink } from "@/components/app/TutorialLink"
 import { useApp } from "@/context/AppContext"
 import { useUserState } from "@/lib/useUserState"
 import { money, shortDate } from "@/mock/helpers"
@@ -162,18 +161,7 @@ export function ProxyPage() {
         </button>
       </div>
       <div className="flex w-full flex-col gap-5">
-        <a
-          href="https://www.youtube.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex w-full items-center gap-2 rounded-lg bg-destructive-surface px-4 py-3.5"
-        >
-          <I_4235ee4 className="size-4 shrink-0 text-destructive" />
-          <span className="flex-1 font-satoshi text-xs text-foreground">
-            Watch tutorial on how to purchase proxy
-          </span>
-          <I_00f32b3 className="size-5 shrink-0 text-foreground" />
-        </a>
+        <TutorialLink>Watch tutorial on how to purchase proxy</TutorialLink>
         <div className="flex w-full flex-col gap-[18px] rounded-3xl py-[18px] md:bg-background md:px-6">
           <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
             {TYPES.map((t) => (

@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { toast } from "react-toastify"
-import { I_06cfdc1, I_1daae43, I_4235ee4, I_7926f34, I_f219f2d } from "@/components/icons/gen"
+import { I_06cfdc1, I_1daae43, I_7926f34 } from "@/components/icons/gen"
+import { TutorialLink } from "@/components/app/TutorialLink"
 import { Modal } from "@/components/app/Modal"
 import { Spinner } from "@/components/auth/Spinner"
 import { useApp } from "@/context/AppContext"
 import { ApiError, errorMessage } from "@/lib/api/client"
-import { tutorialsEnabled, usePublicConfig } from "@/lib/api/config"
+import { usePublicConfig } from "@/lib/api/config"
 import {
   airtimeApi,
   dataApi,
@@ -449,18 +450,7 @@ export function SimPage() {
             ))}
           </div>
         )}
-        {tutorialsEnabled(config) && (
-          <Link
-            to="/tutorials?category=Data"
-            className="flex w-full items-start gap-2 rounded-lg bg-destructive-surface px-4 py-3.5"
-          >
-            <I_4235ee4 className="size-4 shrink-0 text-[#FF0000]" />
-            <span className="flex-1 text-xs font-medium text-foreground">
-              Watch tutorial on how to buy {mode === "airtime" ? "airtime" : "data"}
-            </span>
-            <I_f219f2d className="size-5 shrink-0 text-primary" />
-          </Link>
-        )}
+        <TutorialLink>Watch tutorial on how to buy {mode === "airtime" ? "airtime" : "data"}</TutorialLink>
         {mode === "airtime" && airtime ? <AirtimeForm info={airtime} onBought={setViewing} /> : form}
       </div>
 
