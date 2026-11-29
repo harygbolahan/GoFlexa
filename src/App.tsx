@@ -14,6 +14,7 @@ import { AuthProvider } from "@/context/AuthContext"
 import { Protected, PublicOnly } from "@/components/auth/SessionGate"
 import { MobileAppModal } from "@/components/MobileAppModal"
 import { BitraHqNotice } from "@/components/BitraHqNotice"
+import { VisitTracker } from "@/components/VisitTracker"
 import { LandingHeader } from "@/pages/landing/LandingHeader"
 import { Hero } from "@/pages/landing/Hero"
 import { Features } from "@/pages/landing/Features"
@@ -139,6 +140,7 @@ export function App() {
       <AppProvider>
         <BrowserRouter>
           <ToastContainer />
+          <VisitTracker />
           <Routes>
             {/* Public Landing Page */}
             <Route path="/" element={<LandingPage />} />

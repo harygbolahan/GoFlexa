@@ -19,7 +19,7 @@ export interface LegalContent {
   sections: LegalSection[]
 }
 
-export const LEGAL_UPDATED = "26 November 2026"
+export const LEGAL_UPDATED = "29 November 2026"
 
 export const LEGAL: Record<LegalDoc, LegalContent> = {
   terms: {
@@ -197,7 +197,7 @@ export const LEGAL: Record<LegalDoc, LegalContent> = {
       {
         title: "Cookies and local storage",
         text: [
-          "We use cookies and similar browser storage that are needed to keep you signed in and to remember settings such as light or dark mode. We do not use them to sell advertising. You can clear or block them in your browser, but parts of the site may then stop working.",
+          "We use cookies and similar browser storage that are needed to keep you signed in and to remember settings such as light or dark mode. We also keep a random identifier in your browser to count visits to our website and to see which website or link brought visitors to us. We do not use any of these to sell advertising. You can clear or block them in your browser, but parts of the site may then stop working.",
         ],
       },
       {

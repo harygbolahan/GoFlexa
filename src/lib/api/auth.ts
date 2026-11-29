@@ -1,4 +1,5 @@
 import { api } from "@/lib/api/client"
+import { visitorId } from "@/lib/api/visits"
 
 /** GET /auth/me — the signed-in user's own profile (backend UserResource). */
 export interface User {
@@ -67,7 +68,8 @@ export const authApi = {
   register: (input: RegisterInput) =>
     api<AuthToken>("/auth/register", {
       method: "POST",
-      body: { ...input, device_name: DEVICE_NAME },
+      // The browser's counting id, so a sign-up is credited to what brought it here.
+      body: { ...input, device_name: DEVICE_NAME, visitor_id: visitorId() },
       token: false,
     }),
 
