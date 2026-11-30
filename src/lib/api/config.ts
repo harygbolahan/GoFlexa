@@ -67,6 +67,8 @@ export interface PublicConfig {
     /** e.g. "Fast response usually in minutes"; null hides it. */
     response_note?: string | null
   }
+  /** Ad and analytics pixels: "{platform}_enabled" / "{platform}_id", event labels, custom code (lib/tracking.ts reads them). */
+  tracking?: Record<string, string | boolean | null>
   [group: string]: unknown
 }
 

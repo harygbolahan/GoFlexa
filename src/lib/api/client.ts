@@ -78,6 +78,14 @@ export function setUnauthenticatedHandler(handler: (() => void) | null) {
   onUnauthenticated = handler
 }
 
+type WriteObserver = (method: string, path: string, data: unknown) => void
+let onWriteSucceeded: WriteObserver | null = null
+
+/** Told about every successful non-GET request (used by ad tracking for sign-ups and orders). */
+export function setWriteObserver(observer: WriteObserver | null) {
+  onWriteSucceeded = observer
+}
+
 interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE"
   /** JSON-encoded, except a FormData, which is sent as multipart (for file uploads). */
@@ -166,7 +174,16 @@ async function request<T>(
     errors?: Record<string, string[]>
   } | null
 
-  if (res.ok && payload?.success !== false) return { data: payload?.data as T, meta: payload?.meta }
+  if (res.ok && payload?.success !== false) {
+    if (method !== "GET") {
+      try {
+        onWriteSucceeded?.(method, path, payload?.data)
+      } catch {
+        /* an observer must never fail the request */
+      }
+    }
+    return { data: payload?.data as T, meta: payload?.meta }
+  }
 
   const retryAfter = Number(res.headers.get("Retry-After")) || undefined
   let message = payload?.message ?? `Request failed (${res.status}).`
