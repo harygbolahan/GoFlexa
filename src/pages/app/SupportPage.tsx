@@ -227,6 +227,47 @@ export function SupportPage() {
             </div>
           </div>
 
+          <section className="flex flex-col gap-4">
+            <div className="flex items-center gap-2 max-md:justify-between md:gap-4">
+              <h2 className="text-sm font-semibold text-foreground md:text-lg dark:text-white">Contact channels</h2>
+              {responseNote && (
+                <div className="inline-flex w-fit items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1">
+                  <I_c0eb742 className="text-xs text-success" />
+                  <span className="text-[10px] font-medium text-success md:text-xs">{responseNote}</span>
+                </div>
+              )}
+            </div>
+            {channels.length > 0 && (
+              <div className={`grid gap-2 md:gap-4 ${channels.length === 1 ? "grid-cols-1" : channels.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
+                {channels.map(({ label, href, Icon, tone }) => (
+                  <a
+                    key={label}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    href={href}
+                    className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-card-border bg-card px-3 py-2.5 transition-all duration-200 hover:border-primary/30 hover:shadow-md md:gap-3 md:px-4 md:py-6 dark:hover:border-primary/40"
+                  >
+                    <div className="flex h-[73px] w-[73px] items-center justify-center rounded-full">
+                      <div className={`flex h-[57px] w-[57px] items-center justify-center rounded-full ${tone}`}>
+                        <span className="flex h-[30px] w-[30px] items-center justify-center md:h-9 md:w-9">
+                          <Icon className="h-8 w-8 md:h-9 md:w-9" />
+                        </span>
+                      </div>
+                    </div>
+                    <span className="text-sm font-medium text-foreground md:text-base">{label}</span>
+                  </a>
+                ))}
+              </div>
+            )}
+            <div className="flex items-start gap-2 rounded-xl border border-destructive/20 bg-destructive-surface p-2 md:gap-4 md:rounded-2xl md:px-5 md:py-3.5">
+              <I_2f996e6 className="mt-0.5 shrink-0 text-base text-destructive md:text-xl" />
+              <p className="text-xs leading-relaxed text-destructive md:text-sm md:leading-[1.25rem]">
+                Please use one channel per issue. A ticket is the fastest way to reach us, so don't send the same message
+                on other channels too.
+              </p>
+            </div>
+          </section>
+
           <section className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-foreground md:text-lg">My tickets</h2>
@@ -268,69 +309,22 @@ export function SupportPage() {
             </div>
           </section>
 
-          <div className="flex items-start gap-2 rounded-xl border border-destructive/20 bg-destructive-surface p-2 md:gap-4 md:rounded-2xl md:px-5 md:py-3.5">
-            <I_2f996e6 className="mt-0.5 shrink-0 text-base text-destructive md:text-xl" />
-            <p className="text-xs leading-relaxed text-destructive md:text-sm md:leading-[1.25rem]">
-              Please use one channel per issue. A ticket is the fastest way to reach us, so don't send the same message
-              on other channels too.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-12">
-            <section className="flex flex-col gap-4">
-              <div className="flex items-center gap-2 max-md:justify-between md:gap-4">
-                <h2 className="text-sm font-semibold text-foreground md:text-lg dark:text-white">Contact channels</h2>
-                {responseNote && (
-                  <div className="inline-flex w-fit items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1">
-                    <I_c0eb742 className="text-xs text-success" />
-                    <span className="text-[10px] font-medium text-success md:text-xs">{responseNote}</span>
+          <section className="flex flex-col gap-2 md:gap-4">
+            <h2 className="text-base font-semibold text-foreground md:text-lg dark:text-white">Before you reach out</h2>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-4">
+              {TIPS.map(({ Icon, title, text }) => (
+                <div key={title} className="flex items-start gap-2 rounded-2xl border border-card-border bg-card px-3 py-3.5 md:gap-4 md:p-5">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    <Icon className="text-lg md:text-xl" />
                   </div>
-                )}
-              </div>
-              {channels.length === 0 ? (
-                <p className="rounded-2xl border border-card-border bg-card px-4 py-5 text-sm text-muted-foreground">
-                  Open a ticket above and our team will get back to you.
-                </p>
-              ) : (
-                <div className={`grid gap-2 md:gap-4 ${channels.length === 1 ? "grid-cols-1" : channels.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
-                  {channels.map(({ label, href, Icon, tone }) => (
-                    <a
-                      key={label}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      href={href}
-                      className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-card-border bg-card px-3 py-2.5 transition-all duration-200 hover:border-primary/30 hover:shadow-md md:gap-3 md:px-4 md:py-6 dark:hover:border-primary/40"
-                    >
-                      <div className="flex h-[73px] w-[73px] items-center justify-center rounded-full">
-                        <div className={`flex h-[57px] w-[57px] items-center justify-center rounded-full ${tone}`}>
-                          <span className="flex h-[30px] w-[30px] items-center justify-center md:h-9 md:w-9">
-                            <Icon className="h-8 w-8 md:h-9 md:w-9" />
-                          </span>
-                        </div>
-                      </div>
-                      <span className="text-sm font-medium text-foreground md:text-base">{label}</span>
-                    </a>
-                  ))}
+                  <div className="flex flex-col gap-1">
+                    <h3 className="text-sm font-semibold text-foreground md:text-base">{title}</h3>
+                    <p className="text-xs leading-relaxed text-muted-foreground md:text-sm md:leading-[1.25rem]">{text}</p>
+                  </div>
                 </div>
-              )}
-            </section>
-            <section className="flex flex-col gap-2 md:gap-4">
-              <h2 className="text-base font-semibold text-foreground md:text-lg dark:text-white">Before you reach out</h2>
-              <div className="flex flex-col gap-3 md:gap-4">
-                {TIPS.map(({ Icon, title, text }) => (
-                  <div key={title} className="flex items-start gap-2 rounded-2xl border border-card-border bg-card px-3 py-3.5 md:gap-4 md:p-5">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                      <Icon className="text-lg md:text-xl" />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <h3 className="text-sm font-semibold text-foreground md:text-base">{title}</h3>
-                      <p className="text-xs leading-relaxed text-muted-foreground md:text-sm md:leading-[1.25rem]">{text}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          </div>
+              ))}
+            </div>
+          </section>
         </div>
       </div>
     </div>
