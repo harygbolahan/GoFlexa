@@ -26,6 +26,8 @@ import {
   type LedgerEntryType,
 } from "@/lib/api/wallet"
 import type { SupportIntent } from "@/lib/api/support"
+import { payWithBachs } from "@/lib/bachsCheckout"
+import { announceDeposit, DEPOSITS_CHANGED } from "@/lib/depositWatch"
 import { longDate, shortDate } from "@/mock/helpers"
 
 const TABS = ["Deposits", "Transactions"] as const
@@ -258,12 +260,24 @@ export function WalletPage() {
   const pendingKey = pending.join(",")
   const { setItems: setDeposits } = deposits
   const onSettled = useEffectEvent((d: Deposit) => {
-    if (d.status === "paid") toast.success(`Payment received. ${formatMoney(d.credited)} added to your wallet.`)
-    else if (d.status === "underpaid") toast.warning("Your payment was less than requested. We credited what arrived.")
-    else if (d.status === "failed" || d.status === "expired") toast.error("A deposit didn't go through.")
+    announceDeposit(d)
     void refreshWallet()
     setVersion((v) => v + 1)
   })
+
+  // A deposit started or paid in the Bachs popup: show it straight away.
+  useEffect(() => {
+    const reload = () => setVersion((v) => v + 1)
+    window.addEventListener(DEPOSITS_CHANGED, reload)
+    return () => window.removeEventListener(DEPOSITS_CHANGED, reload)
+  }, [])
+
+  const continuePayment = (d: Deposit) => {
+    void payWithBachs(d, () => {
+      void refreshWallet()
+      setVersion((v) => v + 1)
+    }).catch((err: unknown) => toast.error(err instanceof Error ? err.message : "Unable to open the payment page"))
+  }
 
   useEffect(() => {
     if (!pendingKey) return
@@ -441,7 +455,12 @@ export function WalletPage() {
                       d.checkout_url && isOpen(d) ? (
                         <a
                           href={d.checkout_url}
-                          onClick={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            if (d.gateway !== "bachs") return
+                            e.preventDefault()
+                            continuePayment(d)
+                          }}
                           className="font-satoshi text-[11px] font-medium text-primary hover:underline"
                         >
                           Continue payment

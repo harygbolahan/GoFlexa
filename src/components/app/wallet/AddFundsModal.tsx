@@ -12,11 +12,14 @@ import {
 } from "@/components/icons/gen"
 import { Flag } from "@/components/app/Flag"
 import { Spinner } from "@/components/auth/Spinner"
+import { useApp } from "@/context/AppContext"
 import { useAuth } from "@/context/AuthContext"
 import { ApiError, errorMessage } from "@/lib/api/client"
 import { emailVerificationRequired, usePublicConfig } from "@/lib/api/config"
 import { formatMoney, walletApi, type DepositQuote, type FundingMethod } from "@/lib/api/wallet"
 import { VERIFY_EMAIL_PATH } from "@/lib/authRedirect"
+import { payWithBachs, preloadBachs } from "@/lib/bachsCheckout"
+import { depositsChanged } from "@/lib/depositWatch"
 
 /** Name and flag (ISO country) per currency; an unknown one shows its code. */
 const CURRENCY_INFO: Record<string, { name: string; iso?: string }> = {
@@ -110,13 +113,14 @@ export function AddFundsModal({ open, onClose }: AddFundsModalProps) {
       closeIcon={<I_4b26f89 />}
       title={<h1 className="title text-xl"></h1>}
     >
-      {open && <AddFunds />}
+      {open && <AddFunds onClose={onClose} />}
     </AntModal>
   )
 }
 
-function AddFunds() {
+function AddFunds({ onClose }: { onClose: () => void }) {
   const { user } = useAuth()
+  const { refreshWallet } = useApp()
   const config = usePublicConfig()
   const [methods, setMethods] = useState<FundingMethod[] | null>(null)
   const [loadError, setLoadError] = useState<string>()
@@ -134,6 +138,8 @@ function AddFunds() {
         if (!live) return
         setMethods(list)
         const local = list.find((m) => m.gateway === "bachs")
+        // Warm up the payment popup while the user types.
+        if (local) preloadBachs()
         setMode(local ? "local" : "crypto")
         setCurrency(local?.currencies[0] ?? "USD")
       },
@@ -174,7 +180,7 @@ function AddFunds() {
 
   const header = (
     <div className="flex items-start gap-3 sm:gap-4">
-      <div className="flex size-[36px] shrink-0 items-center justify-center rounded-lg bg-accent sm:size-[46px]">
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent sm:size-[46px]">
         <I_2c01834 className="size-5 text-primary sm:size-6" />
       </div>
       <div className="flex flex-col sm:gap-1">
@@ -192,7 +198,7 @@ function AddFunds() {
   )
 
   const notice = (text: React.ReactNode) => (
-    <p className="rounded-[16px] border border-card-border p-6 text-center font-satoshi text-sm text-muted-foreground">
+    <p className="rounded-2xl border border-card-border p-6 text-center font-satoshi text-sm text-muted-foreground">
       {text}
     </p>
   )
@@ -246,6 +252,19 @@ function AddFunds() {
           : {}),
       })
       if (!deposit.checkout_url) throw new Error("The payment page isn't available. Please try again.")
+      depositsChanged()
+      if (deposit.gateway === "bachs") {
+        // Pay in the Bachs popup over this page; this form closes once it's up.
+        await payWithBachs(
+          deposit,
+          () => {
+            void refreshWallet()
+            depositsChanged()
+          },
+          onClose
+        )
+        return
+      }
       toast.info("Taking you to the secure payment page…")
       window.location.assign(deposit.checkout_url)
     } catch (err) {
@@ -291,7 +310,7 @@ function AddFunds() {
               setAmountError(undefined)
             }
           }}
-          className="h-[44px] w-[170px] bg-transparent text-center font-satoshi text-[34px] leading-none font-bold text-foreground outline-none placeholder:text-muted-foreground/30 sm:h-[56px] sm:text-[48px]"
+          className="h-11 w-42.5 bg-transparent text-center font-satoshi text-[34px] leading-none font-bold text-foreground outline-none placeholder:text-muted-foreground/30 sm:h-[56px] sm:text-[48px]"
         />
       </div>
       <p aria-live="polite" className="text-center font-satoshi text-xs text-muted-foreground sm:text-sm">
@@ -309,7 +328,7 @@ function AddFunds() {
   return shell(
     <>
       {modes.length > 1 && (
-        <div className="flex items-center gap-2 rounded-[24px] bg-gray20 p-1.5 sm:p-2">
+        <div className="flex items-center gap-2 rounded-3xl bg-gray20 p-1.5 sm:p-2">
           {(
             [
               ["local", "Local", I_e26fd51],
@@ -402,7 +421,11 @@ function AddFunds() {
         </button>
         <div className="flex items-center gap-1 text-foreground">
           <I_2165eca />
-          <p className="font-satoshi text-[9px] sm:text-[10px]">You will be redirected to a secure service provider</p>
+          <p className="font-satoshi text-[9px] sm:text-[10px]">
+            {mode === "local"
+              ? "Payment opens in a secure window on this page"
+              : "You will be redirected to a secure service provider"}
+          </p>
         </div>
       </div>
 
