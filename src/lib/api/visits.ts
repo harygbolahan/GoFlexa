@@ -6,8 +6,11 @@
 import { api } from "@/lib/api/client"
 
 const ID_KEY = "goflexa.visitor"
+const X_CLICK_KEY = "goflexa.twclid"
+/** X attributes conversions to ad clicks up to 30 days old. */
+const X_CLICK_DAYS = 30
 
-/** The ad networks' click ids; only the name is sent, never the value. */
+/** The ad networks' click ids; the visit sends only the name. */
 const CLICK_IDS = ["twclid", "gclid", "fbclid", "ttclid"]
 
 interface Arrival {
@@ -29,9 +32,44 @@ function referrerHost(): string | undefined {
   }
 }
 
+/*
+ * An X ad's click id (twclid). Kept in this browser for 30 days and sent with
+ * the sign-up and with visits, so the server can tell X which ad brought the
+ * customer when it reports their sign-up, deposits and orders.
+ */
+function keepXClick(params: URLSearchParams) {
+  const value = params.get("twclid")?.trim()
+  if (!value || !/^[A-Za-z0-9._~-]{8,255}$/.test(value)) return
+  try {
+    localStorage.setItem(X_CLICK_KEY, JSON.stringify({ value, at: Date.now() }))
+  } catch {
+    /* storage blocked: nothing to keep it in */
+  }
+}
+
+/** The latest X ad click, while it is recent enough to count. */
+export function xClickId(): string | undefined {
+  try {
+    const kept = JSON.parse(localStorage.getItem(X_CLICK_KEY) ?? "null") as {
+      value?: unknown
+      at?: unknown
+    } | null
+    if (!kept || typeof kept.value !== "string" || typeof kept.at !== "number")
+      return undefined
+    if (Date.now() - kept.at > X_CLICK_DAYS * 24 * 60 * 60_000) {
+      localStorage.removeItem(X_CLICK_KEY)
+      return undefined
+    }
+    return kept.value
+  } catch {
+    return undefined
+  }
+}
+
 // Read as the app loads, before any redirect drops the link's query.
 let arrival: Arrival | null = (() => {
   const params = new URLSearchParams(window.location.search)
+  keepXClick(params)
   return {
     referrer_host: referrerHost(),
     utm_source: params.get("utm_source")?.slice(0, 100) || undefined,
@@ -79,7 +117,7 @@ export async function recordVisit(): Promise<void> {
   try {
     await api("/visits", {
       method: "POST",
-      body: { visitor_id: id, ...arrived },
+      body: { visitor_id: id, ...arrived, twclid: xClickId() },
     })
   } catch (err) {
     // Try again with the next one.

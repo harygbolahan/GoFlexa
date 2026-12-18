@@ -4,7 +4,6 @@ import { toast } from "react-toastify"
 import { AuthLayout, AuthLogo } from "@/components/auth/AuthLayout"
 import { AuthInput } from "@/components/auth/AuthInput"
 import { Spinner } from "@/components/auth/Spinner"
-import { BitraHqNotice } from "@/components/BitraHqNotice"
 import { useAuth } from "@/context/AuthContext"
 import { errorMessage, fieldErrors } from "@/lib/api/client"
 import { pathAfterSignIn, VERIFY_EMAIL_PATH, type FromState } from "@/lib/authRedirect"
@@ -101,7 +100,6 @@ export function SignInPage() {
           {loading ? <Spinner /> : "Continue"}
         </button>
       </form>
-      <BitraHqNotice onSignInPage />
       <AuthLogo />
     </AuthLayout>
   )
